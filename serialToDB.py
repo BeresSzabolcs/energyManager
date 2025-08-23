@@ -383,11 +383,15 @@ def run_data_processing_session(ser_conn, db_conn):
                             last_known_status[key] = value
 
                         display_status(last_known_status)
-                        update_current_status_in_db(mycursor, db_conn, last_known_status)
+                        try:
+                            update_current_status_in_db(mycursor, db_conn, last_known_status)
 
-                        if current_unix_time > last_record_time + RECORD_INTERVAL_SECONDS:
-                            log_status_to_db(mycursor, db_conn, last_known_status)
-                            last_record_time = current_unix_time
+                            if current_unix_time > last_record_time + RECORD_INTERVAL_SECONDS:
+                                log_status_to_db(mycursor, db_conn, last_known_status)
+                                last_record_time = current_unix_time
+
+                        except mysql.connector.Error as db_err:
+                            print(f"Adatbázis frissítési hiba, ez az adatsor eldobásra került: {db_err}")
                             
                     except json.JSONDecodeError as e:
                         print(f"Érvénytelen JSON formátum a fűtésvezérlőtől: '{data}'. Hiba: {e}")
