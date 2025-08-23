@@ -1459,7 +1459,7 @@ void monitorRunningPump(unsigned long currentTime) {
 		}
 	}
 
-	if (tempDifferenceForStop && cooler_tank == collector_valve) {
+	if (tempDifferenceForStop && cooler_tank == collector_valve && (currentTime - pumpStartTime > DELAY_5_MINUTES)) {
 		if (debug) Serial.println(F("Temperatures equalized, stopping pump"));
 		stopPump(currentTime);
 		collector_starting_faults = 0;
