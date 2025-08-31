@@ -62,7 +62,7 @@ Automata üzemmódban a vezérlő dönti el, hogy melyik forrást használja a f
 
 __Gázkazán üzemben__ a gázkazán látja el a fűtési közeg melegítését. A hatékonyság növelése érdeklében a vezérlő figyeli a visszatérő cső és a tartály hőmérsékletét és azt a forrást állítja a gázkazán bemenetére, amelyik felől a melegebb fűtőközeget tudja biztosítani. Gázkazán üzemben a külső keringető szivattyú nem üzemel. A vezérlő átadja az irányítást a gázkazán termosztátjának. 
 
-A __Zöld üzemi__ fűtés egy hőmérséklet modulált fűtési mód. A keringetőszivattyú állandó működése mellett a kimenő hőmérséklet változtatásával éri el és tartja fent a kívánt hőmérsékletet.
+A __Zöld üzemi__ fűtés egy hőmérséklet modulált fűtési mód. A keringetőszivattyú állandó működése mellett a kimenő hőmérséklet változtatásával éri el és tartja fent a kívánt hőmérsékletet. [energyManager.ino 1785-1951]
 
 
 __A tartály felfűtése__
@@ -73,10 +73,13 @@ A tartály felfűtése háromféle módon lehetséges.
 3. Elektromos fűtőbetéttel.
 
 __Fosszilis kazán használata__
+
 A tartály felfűtésének elsődleges módja egy külső kazán használata. Ezt be lehet közni a tartályba gravitációs és szivattyú által vezérelt módon is, de ezt a szivattyút nem tudja a vezérlőpanel megvezérelni. Ezt egy külső termosztát (pl. csőtermosztát) segítségével könnyedén megtehető. A tartály felfűtése közben a vezérlő lekapcsolja az elektromos fűtőbetét kimenetét. A tartály felfűtésénél ügyelni kell, hogy a tartályt ne melegítsük fel jobban, mint 80°C. 80°C alatt a bypass szelep csak annyi melegvizet kever hozzá a visszatérő fűtés folyadékához, hogy fent tudja tartani a cél kimenő hőmérsékletet. 90°C elérése esetén a vezérlő vészüzemi protokollja elindul, visszanyitja a bypass szelepet a tartály irányába és igyekszik megszabadulni minden hőtől, amíg a tartály hőmérséklete a biztonságos érték alá nem csökken.
 
 __Napkollektor használata__
+
 A napkollektor alapértelmezetten használati melegvizet készít. Téli időszakban nem képes elegendő energiát biztosítani a fűtéshez, de a nyári időszakban a fűtési tartályt használva képes visszahűteni magát a rendszer a nap végén. A használatával csekély energiamegtakarítás érhető el, ha csak a fűtési rendszert vesszük alapul.
 
 __Elektromos fűtőbetét vezérlése__
-A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé használata kötelező!
+
+A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! [energyManager.ino 831-859]
