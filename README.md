@@ -7,7 +7,7 @@ Fűtésvezérlő dokumentációja
 
 A dokumentum tartalmazza a vezérlőmodul teljes hardveres és szoftveres anyagát a nyáktervtől a felhasználói interfaceig.
 
-Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
+Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
 
 Működési feszültség: a vezérlőmodul képes működni AC 110V és AC 230V-os 50Hz-es hálózatról is. A szivattyúk és egyéb perifáriáknak is illeszkedniük kell a helyi hálózathoz. 
 
@@ -48,14 +48,35 @@ A fűtésrendszer üzemmódjai:
 2. Kézi üzemmód. 
 
 Automata üzemmódban a rendszer mérlegel és az optimális fűtési üzemmódot használja. 
+
 Kézi üzemmódban a felhasználó dönti el, hogy melyik fűtési forrás legyen aktív. 
-__Fontos__: A vezérlőmodul kézi üzemmód esetén nem változtat a beállításain addig, amíg minden szenzoradat a megfelelő. Amennyiben hibát, túlmelegedést vagy túlnyomást érzékel, az automatika bekapcsolása nélkül is változtathat a beállításain. Ilyenkor rendszerint az adott veszélyhelyzetet igyekszik elkerülni és annak megfelelően jár el. Túlmelegedés esetén lekapcsolja a gázkazánt (ha aktív), kinyitja a tartály szelepét és bekapcsolja a keringető szivattyúját, hogy mihamarabb visszahűtse a rendszert. Fagyveszély esetén elindítja a keringetést, hogy áramlást biztosítson és elkerülje a csövek befagyását. Stb.
+__Fontos__: A vezérlőmodul kézi üzemmód esetén nem változtat a beállításain addig, amíg minden szenzoradat a megfelelő. Amennyiben hibát, túlmelegedést vagy túlnyomást érzékel, bekapcsol a vészhelyzeti- és hibakezelés szekcióban taglalt hibakezelés, ami az automatika bekapcsolása nélkül is változtathat a rendszer pillanatnyi beállításain. Ilyenkor rendszerint az adott veszélyhelyzetet igyekszik elkerülni és annak megfelelően jár el. Túlmelegedés esetén lekapcsolja a gázkazánt (ha aktív), kinyitja a tartály szelepét és bekapcsolja a keringető szivattyúját, hogy mihamarabb visszahűtse a rendszert. Fagyveszély esetén elindítja a keringetést, hogy áramlást biztosítson és elkerülje a csövek befagyását, stb. A részletes vészhelyzeti és hibakezelési protokoll az emergyManager.ino fájl 618. sorától a 763. soráig van taglalva.
 
 __Karbantartást kizárólag leáramtalanított állapotban végezzünk!__
 
 A fűtés forrásai a következők:
 1. Gázkazán üzem
-2. Zöld üzem. 
+2. Zöld üzem
 
-Gázkazán üzemben a vezérlő átadja az irányítást a gázkazán termosztátjának. Nem avatkozik be az irányításZöld üzemben a rendszer a tartály melegét használja fel fűtésre, de ha a tartály kihűlt, vagy nem szándékozunk még azt a melegvizet használni, a rendszer átkapcsolható gázkazán üzemre. Gázkazán üzemben a fűtésrendszer nem dolgozik párhuzamosan a gázkazánnal. 
-A fűtési szivattyút nem indítja el, a keverőszelepet elzárja. Semleges marad mindaddig, amíg a tartály hőmérséklete nem éri el azt a szintet, amikor már képes felváltani a gázkazán működését. Ilyenkor lekapcsolja a gázkazánt és a tartály melegét használva
+Automata üzemmódban a vezérlő dönti el, hogy melyik forrást használja a fűtéshez. Amennyiben zöld üzemről képes elérni, vagy fenntartani a kívánt hőmérsékletet, a zöld üzemre kapcsol. Ha a tartály hőmérséklete alacsonyabb, mint a kalkulált cél kimenő hőmérséklet, a rendszer átvált gázkazán üzemre. 
+
+__Gázkazán üzemben__ a gázkazán látja el a fűtési közeg melegítését. A hatékonyság növelése érdeklében a vezérlő figyeli a visszatérő cső és a tartály hőmérsékletét és azt a forrást állítja a gázkazán bemenetére, amelyik felől a melegebb fűtőközeget tudja biztosítani. Gázkazán üzemben a külső keringető szivattyú nem üzemel. A vezérlő átadja az irányítást a gázkazán termosztátjának. 
+
+A __Zöld üzemi__ fűtés egy hőmérséklet modulált fűtési mód. A keringetőszivattyú állandó működése mellett a kimenő hőmérséklet változtatásával éri el és tartja fent a kívánt hőmérsékletet.
+
+
+__A tartály felfűtése__
+
+A tartály felfűtése háromféle módon lehetséges. 
+1. Fosszilis energiával. Bármilyen fa, szén, pellet, stb. kazán segítségével. (Elsődleges fűtési mód)
+2. Napkollektor által (Amennyiben a melegvíztartály már meleg, a kollektor a fűtésrendszer vizét melegíti tovább.)
+3. Elektromos fűtőbetéttel.
+
+__Fosszilis kazán használata__
+A tartály felfűtésének elsődleges módja egy külső kazán használata. Ezt be lehet közni a tartályba gravitációs és szivattyú által vezérelt módon is, de ezt a szivattyút nem tudja a vezérlőpanel megvezérelni. Ezt egy külső termosztát (pl. csőtermosztát) segítségével könnyedén megtehető. A tartály felfűtése közben a vezérlő lekapcsolja az elektromos fűtőbetét kimenetét. A tartály felfűtésénél ügyelni kell, hogy a tartályt ne melegítsük fel jobban, mint 80°C. 80°C alatt a bypass szelep csak annyi melegvizet kever hozzá a visszatérő fűtés folyadékához, hogy fent tudja tartani a cél kimenő hőmérsékletet. 90°C elérése esetén a vezérlő vészüzemi protokollja elindul, visszanyitja a bypass szelepet a tartály irányába és igyekszik megszabadulni minden hőtől, amíg a tartály hőmérséklete a biztonságos érték alá nem csökken.
+
+__Napkollektor használata__
+A napkollektor alapértelmezetten használati melegvizet készít. Téli időszakban nem képes elegendő energiát biztosítani a fűtéshez, de a nyári időszakban a fűtési tartályt használva képes visszahűteni magát a rendszer a nap végén. A használatával csekély energiamegtakarítás érhető el, ha csak a fűtési rendszert vesszük alapul.
+
+__Elektromos fűtőbetét vezérlése__
+A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé használata kötelező!
