@@ -4,9 +4,9 @@
 // Hardware: Arduino Mega 2560                           //
 // LCD: 20x4 I2C LCD                                     //
 // CAN Bus: MCP2515                                      //
-// Relays: 8-channel relay module                        //
+// Relays: 3 x SSR TTL max 3A                            //
 // Temperature sensors: NTC 10k Thermistors              //
-// Pressure sensors: Analog pressure sensors (0-5V)      //
+// Pressure sensors: Analog pressure sensors (0.5-4.5V)  //
 //                                                       //
 // ----------------------------------------------------- //
 
@@ -1459,7 +1459,7 @@ void monitorRunningPump(unsigned long currentTime) {
 			}
 		}
 
-		if (tempDifferenceForStop && cooler_tank == collector_valve && (currentTime - pumpStartTime > DELAY_5_MINUTES)) {
+		if (tempDifferenceForStop && cooler_tank == collector_valve && (currentTime - pumpStartTime > DELAY_15_MINUTES)) {
 			if (debug) Serial.println(F("Temperatures equalized, stopping pump"));
 			stopPump(currentTime);
 			collector_starting_faults = 0;
