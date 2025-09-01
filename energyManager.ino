@@ -829,7 +829,7 @@ void loop(){
 	}
 	
 	// Elektromos fűtés szabályozás
-	if(AC_heating == 1 && AC_incoming == 1){
+	if(heating_is == 1 && AC_heating == 1 && AC_incoming == 1){
 		if(heater_tank_temp < 80.5){
 			if(heater_tank_temp < 80 && heater_wood_burning_temp <= heater_tank_temp){
 				if(AC_remote == 0){
