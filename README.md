@@ -20,6 +20,21 @@ Ez a vezérlőmodul három alegységet foglal magába.
 2. Napkollektor rendszer menedzselése. Ez a modul nem a hagyományos glykolos, hanem Drain-Back, vagy visszafolyós rendszerű kollektorhoz lett tervezve. Mint ilyen, a hagyományos rendszerrel is képes együttműködni.
 3. Melegvíz keringetés vezérlése. A használati melegvíz (továbbiahban: HMV) tartály szivattyúvezérlése. Használatával melegen tarthatóak a HMV csövek a magasabb komfortért.
 
+__A RENDSZER KEZELÉSE (UI)__
+
+A fűtésvezérlő beállításait két módon lehet módosítani. 
+1. Lokálisan a vezérlőn található LCD kijelző és az alatta található navigáló gombok segítségével.
+2. A webes felhasználói felületen keresztül.
+
+__Navigáló gombok és LCD__
+
+Az LCD kijelző alaphelyzetben sötét, nem jelenít meg adatokat. A navigáló gombok bármelyikének megnyomására éled fel a kijelző.
+A navigáló gombokkal fel, le, jobbra és balra lehet navigálni. A fel és le gombokkal a menüpontok között lehet haladni. A jobbra és balra gombokkal lehet belépni egy menübe, vagy beállítani egy változó értékét. A főmenübe navigálva az LCD háttérfénye 10 másodperc inaktivitás után lekapcsol. Az almenükben maradva a kijelző nem inaktíválódik.
+
+__Webes felület__
+
+A webes felületen az allData.php fájl oszt meg részletes információkat a rendszer állapotáról.
+
 __FŰTÉSVEZÉRLÉS__
 
 A fűtésrendszer főbb elemei:
@@ -50,7 +65,7 @@ A fűtésrendszer üzemmódjai:
 Automata üzemmódban a rendszer mérlegel és az optimális fűtési üzemmódot használja. 
 
 Kézi üzemmódban a felhasználó dönti el, hogy melyik fűtési forrás legyen aktív. 
-__Fontos__: A vezérlőmodul kézi üzemmód esetén nem változtat a beállításain addig, amíg minden szenzoradat a megfelelő. Amennyiben hibát, túlmelegedést vagy túlnyomást érzékel, bekapcsol a vészhelyzeti- és hibakezelés szekcióban taglalt hibakezelés, ami az automatika bekapcsolása nélkül is változtathat a rendszer pillanatnyi beállításain. Ilyenkor rendszerint az adott veszélyhelyzetet igyekszik elkerülni és annak megfelelően jár el. Túlmelegedés esetén lekapcsolja a gázkazánt (ha aktív), kinyitja a tartály szelepét és bekapcsolja a keringető szivattyúját, hogy mihamarabb visszahűtse a rendszert. Fagyveszély esetén elindítja a keringetést, hogy áramlást biztosítson és elkerülje a csövek befagyását, stb. A részletes vészhelyzeti és hibakezelési protokoll az emergyManager.ino fájl 618. sorától a 763. soráig van taglalva.
+__Fontos__: A vezérlőmodul kézi üzemmód esetén nem változtat a beállításain addig, amíg minden szenzoradat a megfelelő. Amennyiben hibát, túlmelegedést vagy túlnyomást érzékel, bekapcsol a vészhelyzeti- és hibakezelés szekcióban taglalt hibakezelés, ami az automatika bekapcsolása nélkül is változtathat a rendszer pillanatnyi beállításain. Ilyenkor rendszerint az adott veszélyhelyzetet igyekszik elkerülni és annak megfelelően jár el. Túlmelegedés esetén lekapcsolja a gázkazánt (ha aktív), kinyitja a tartály szelepét és bekapcsolja a keringető szivattyúját, hogy mihamarabb visszahűtse a rendszert. Fagyveszély esetén elindítja a keringetést, hogy áramlást biztosítson és elkerülje a csövek befagyását, stb. A részletes vészhelyzeti és hibakezelési protokoll az __[emergyManager.ino 618. - 763.]__ soráig van taglalva.
 
 __Karbantartást kizárólag leáramtalanított állapotban végezzünk!__
 
@@ -62,7 +77,7 @@ Automata üzemmódban a vezérlő dönti el, hogy melyik forrást használja a f
 
 __Gázkazán üzemben__ a gázkazán látja el a fűtési közeg melegítését. A hatékonyság növelése érdeklében a vezérlő figyeli a visszatérő cső és a tartály hőmérsékletét és azt a forrást állítja a gázkazán bemenetére, amelyik felől a melegebb fűtőközeget tudja biztosítani. Gázkazán üzemben a külső keringető szivattyú nem üzemel. A vezérlő átadja az irányítást a gázkazán termosztátjának. 
 
-A __Zöld üzemi__ fűtés egy hőmérséklet modulált fűtési mód. A keringetőszivattyú állandó működése mellett a kimenő hőmérséklet változtatásával éri el és tartja fent a kívánt hőmérsékletet. [energyManager.ino 1785-1951]
+A __Zöld üzemi__ fűtés egy hőmérséklet modulált fűtési mód. A keringetőszivattyú állandó működése mellett a kimenő hőmérséklet változtatásával éri el és tartja fent a kívánt hőmérsékletet. __[energyManager.ino 1785-1951]__
 
 
 __A tartály felfűtése__
@@ -82,6 +97,6 @@ A napkollektor alapértelmezetten használati melegvizet készít. Téli idősza
 
 __Elektromos fűtőbetét vezérlése__
 
-A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! [energyManager.ino 831-859]
+A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! __[energyManager.ino 831-859]__
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete ujra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
