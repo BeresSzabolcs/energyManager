@@ -7,20 +7,32 @@ Fűtésvezérlő dokumentációja
 
 A dokumentum tartalmazza a vezérlőmodul teljes hardveres és szoftveres anyagát a nyáktervtől a felhasználói interfaceig.
 
+__TARTALOM__
+
+I. A vezérlőrendszer bemutatása.
+II. A vezérlőrendszer működésének elvi ábrája.
+III. A rendszer kezelése.
+IV. Fűtésvezérlés
+V. Kollektor vezérlés
+VI. HMV keringetés
+VII. Telepítési tanácsok
+
+__I. A vezérlőrendszer bemutatása__
+
 Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
 
 Működési feszültség: a vezérlőmodul képes működni AC 110V és AC 230V-os 50Hz-es hálózatról is. A szivattyúk és egyéb perifáriáknak is illeszkedniük kell a helyi hálózathoz. 
-
-A fűtésrendszer elvi kapcsolási rajza:
-
-![kép](images/Dani_V2_pic.drawio.svg)
 
 Ez a vezérlőmodul három alegységet foglal magába. 
 1. Fűtésvezérlés. A fűtéstartály menedzselését végzi. A beállított szobahőmérséklet eléréséhez és stabilan tartásához kiválasztja az optimális vízhőfokot, hogy ne kapcsolóüzemben, hanem a kimenő vízhőfok modulálásával tartsa fent a kívánt hőmérsékletet, illetve menedzseli a fűtéstartály melegítését.
 2. Napkollektor rendszer menedzselése. Ez a modul nem a hagyományos glykolos, hanem Drain-Back, vagy visszafolyós rendszerű kollektorhoz lett tervezve. Mint ilyen, a hagyományos rendszerrel is képes együttműködni.
 3. Melegvíz keringetés vezérlése. A használati melegvíz (továbbiahban: HMV) tartály szivattyúvezérlése. Használatával melegen tarthatóak a HMV csövek a magasabb komfortért.
 
-__A RENDSZER KEZELÉSE (UI)__
+__II. A fűtésrendszer működésének elvi ábrája:__
+
+![kép](images/Dani_V2_pic.drawio.svg)
+
+__III. A RENDSZER KEZELÉSE (UI)__
 
 A fűtésvezérlő beállításait két módon lehet módosítani. 
 1. Lokálisan a vezérlőn található LCD kijelző és az alatta található navigáló gombok segítségével.
@@ -33,9 +45,13 @@ A navigáló gombokkal fel, le, jobbra és balra lehet navigálni. A fel és le 
 
 __Webes felület__
 
-A webes felületen az allData.php fájl oszt meg részletes információkat a rendszer állapotáról.
+A webes felületen az allData.php oszt meg részletes információkat a rendszer állapotáról, ahol minden beállítási lehetőség is elérhető.
 
-__FŰTÉSVEZÉRLÉS__
+__RESET__
+
+A vezérlőegység paneljának jobb felső sarkában található egy fizikai RESET gomb. Ennek megnyomása után az egész rendszer újraindul. Teljes újraindításkor érdemes resetelés előtt hihúzni az USB kábelt a mikrokontrollerből, mert a hozzá kapcsolt számítógép képes tápfeszültség alatt tartani a perifériákat a reset időtartama alatt is. 
+
+__IV. FŰTÉSVEZÉRLÉS__
 
 A fűtésrendszer főbb elemei:
 
@@ -99,4 +115,17 @@ __Elektromos fűtőbetét vezérlése__
 
 A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! __[energyManager.ino 831-859]__
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete ujra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
+
+__V. KOLLEKTOR VEZÉRLÉS__
+
+__VI. HMV KERINGETÉS__
+
+__VII. TELEPÍTÉSI TANÁCSOK__
+
+__NTC érzékelők installálása__
+
+A költséghatékonyság céljából csak egyféle NTC érzékelőt használ minden hőmérő bemenet: 10kΩ THT 3977K ±1% 
+A hőmérőket több módon lehet csatlakoztatni a kábelvégekre. Csatlakozó használatával, vagy forrasztással. Előbbi opció előnyösebbnek tűnik ugyan, hiszen oldható kötés, de a gépészei helység páratartalma ellen így védekezni kell. A csatlakozókat kezelni kell korrózió ellen a hosszútávú működés érdekében. Az utóbbi megoldás ezért biztosabb és talán gyorsabb is. Az NTC érzékelőket mindkét esetben elektromosan szigetelni kell. Elektromosan nem érintkezhetnek a lábak sem egymással, sem a környezettel. Egy ideiglenesen okozott zárlat esetén nincs baj, a vezérlőegység rövidzár ellen védve van, de a vezérlőegység így hibát fog jelezni. A rendszer javítása mindezek ellenére kizárólag leáramtalanított állapotban történjen!
+Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzékelőket hővezető paszta használata mellett kell rögzíteni a rézcsövekhez. MŰANYAG CSŐRE TILOS ALKALMAZNI! Vízszintes csövek esetén a cső tetejére, függőleges csövek esetén tetszőleges oldalra. Ha több cső is található az adott szakasznál, akkor olyan elhelyezést kell választani, ami nem befolyásolja a pontos mérést. A rögzítés történhet klipsszel, vagy egyszerűen bandázsolással. FONTOS! Olyan hőálló bandázsszalagot kell alkalmazni, ami nem szívja magába a nedvességet. A többi bandázs anyaga hajlamos lehet az öregedésre és ezért leválhat. Szigetelőszalag sem alkalmas bandázsolásra, mert hő hatására az is leválhat.
+Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
