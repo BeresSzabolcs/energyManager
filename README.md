@@ -10,14 +10,21 @@ A dokumentum tartalmazza a vezérlőmodul teljes hardveres és szoftveres anyag�
 __TARTALOM__
 
 I. A vezérlőrendszer bemutatása.
+
 II. A vezérlőrendszer működésének elvi ábrája.
+
 III. A rendszer kezelése.
+
 IV. Fűtésvezérlés
+
 V. Kollektor vezérlés
+
 VI. HMV keringetés
+
 VII. Telepítési tanácsok
 
-__I. A vezérlőrendszer bemutatása__
+
+__I. A VEZÉRLŐRENDSZER BEMUTATÁSA__
 
 Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
 
@@ -28,9 +35,9 @@ Ez a vezérlőmodul három alegységet foglal magába.
 2. Napkollektor rendszer menedzselése. Ez a modul nem a hagyományos glykolos, hanem Drain-Back, vagy visszafolyós rendszerű kollektorhoz lett tervezve. Mint ilyen, a hagyományos rendszerrel is képes együttműködni.
 3. Melegvíz keringetés vezérlése. A használati melegvíz (továbbiahban: HMV) tartály szivattyúvezérlése. Használatával melegen tarthatóak a HMV csövek a magasabb komfortért.
 
-__II. A fűtésrendszer működésének elvi ábrája:__
+__II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA__
 
-![kép](images/Dani_V2_pic.drawio.svg)
+![kép](images/futes.drawio.svg)
 
 __III. A RENDSZER KEZELÉSE (UI)__
 
@@ -114,7 +121,7 @@ A napkollektor alapértelmezetten használati melegvizet készít. Téli idősza
 __Elektromos fűtőbetét vezérlése__
 
 A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! __[energyManager.ino 831-859]__
-Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete ujra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
+Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete újra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
 __V. KOLLEKTOR VEZÉRLÉS__
 
@@ -122,10 +129,11 @@ __VI. HMV KERINGETÉS__
 
 __VII. TELEPÍTÉSI TANÁCSOK__
 
-__NTC érzékelők installálása__
+__NTC érzékelők telepítése__
 
-A költséghatékonyság céljából csak egyféle NTC érzékelőt használ minden hőmérő bemenet: 10kΩ THT 3977K ±1% 
+A költséghatékonyság céljából csak egyféle NTC érzékelőt használ minden hőmérő bemenet: 10kΩ THT 3977K ±1%
+
 A hőmérőket több módon lehet csatlakoztatni a kábelvégekre. Csatlakozó használatával, vagy forrasztással. Előbbi opció előnyösebbnek tűnik ugyan, hiszen oldható kötés, de a gépészei helység páratartalma ellen így védekezni kell. A csatlakozókat kezelni kell korrózió ellen a hosszútávú működés érdekében. Az utóbbi megoldás ezért biztosabb és talán gyorsabb is. Az NTC érzékelőket mindkét esetben elektromosan szigetelni kell. Elektromosan nem érintkezhetnek a lábak sem egymással, sem a környezettel. Egy ideiglenesen okozott zárlat esetén nincs baj, a vezérlőegység rövidzár ellen védve van, de a vezérlőegység így hibát fog jelezni. A rendszer javítása mindezek ellenére kizárólag leáramtalanított állapotban történjen!
 Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzékelőket hővezető paszta használata mellett kell rögzíteni a rézcsövekhez. MŰANYAG CSŐRE TILOS ALKALMAZNI! Vízszintes csövek esetén a cső tetejére, függőleges csövek esetén tetszőleges oldalra. Ha több cső is található az adott szakasznál, akkor olyan elhelyezést kell választani, ami nem befolyásolja a pontos mérést. A rögzítés történhet klipsszel, vagy egyszerűen bandázsolással. FONTOS! Olyan hőálló bandázsszalagot kell alkalmazni, ami nem szívja magába a nedvességet. A többi bandázs anyaga hajlamos lehet az öregedésre és ezért leválhat. Szigetelőszalag sem alkalmas bandázsolásra, mert hő hatására az is leválhat.
-Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így elektromosan szigetelve lesz, miközben a hővezetés megmarad.
+Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így az NTC elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
