@@ -37,7 +37,7 @@ Ez a vezérlőmodul három alegységet foglal magába.
 
 __II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA__
 
-![kép](images/futes.drawio.png)
+![kép](images/futes.drawio.svg)
 
 __III. A RENDSZER KEZELÉSE (UI)__
 
