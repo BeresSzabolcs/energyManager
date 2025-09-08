@@ -13,17 +13,17 @@ __TARTALOM__
 
 [II. A vezérlőrendszer működésének elvi ábrája](#ii)
 
-III. A rendszer kezelése.
+[III. A rendszer kezelése.](#iii)
 
-IV. Fűtésvezérlés
+[IV. Fűtésvezérlés](#iv)
 
-V. Kollektor vezérlés
+[V. Kollektor vezérlés](#v)
 
-VI. HMV keringetés
+[VI. HMV keringetés](#vi)
 
-VII. Perifériák telepítése
+[VII. Perifériák telepítése](#vii)
 
-VIII. 
+[VIII. PC telepítése](#viii)
 
 <a id="i"></a>
 __I. A VEZÉRLŐRENDSZER BEMUTATÁSA__
@@ -42,6 +42,7 @@ __II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA__
 
 ![kép](images/futes.drawio.svg)
 
+<a id="iii"></a>
 __III. A RENDSZER KEZELÉSE (UI)__
 
 A fűtésvezérlő beállításait két módon lehet módosítani. 
@@ -61,6 +62,7 @@ __RESET__
 
 A vezérlőegység paneljának jobb felső sarkában található egy fizikai RESET gomb. Ennek megnyomása után az egész rendszer újraindul. Teljes újraindításkor érdemes resetelés előtt hihúzni az USB kábelt a mikrokontrollerből, mert a hozzá kapcsolt számítógép képes tápfeszültség alatt tartani a perifériákat a reset időtartama alatt is. 
 
+<a id="iv"></a>
 __IV. FŰTÉSVEZÉRLÉS__
 
 A fűtésrendszer főbb elemei:
@@ -126,11 +128,14 @@ __Elektromos fűtőbetét vezérlése__
 A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés bemenet aktív legyen. Így időszakosan vezérelhetővé válik az elektromos fűtés külső termosztát, vagy a B tarifás időszakos áramforrás használatával. Ha a bemenet aktív, a kimenet engedélyezve van és a fosszilis kazán nem melegít (tehát a fosszilis kazán csöve hidegebb, mint a tartály hőmérséklete), a kimenet aktív lesz. __FONTOS!__ A kimenet csak vezérlésre szolgál (TTL jelszint). Külső SSR, vagy relé, vagy kontaktor használata kötelező! __[energyManager.ino 831-859]__
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete újra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
+<a id="v"></a>
 __V. KOLLEKTOR VEZÉRLÉS__
 
+<a id="vi"></a>
 __VI. HMV KERINGETÉS__
 
-__VII. TELEPÍTÉSI TANÁCSOK__
+<a id="vii"></a>
+__VII. PERIFÉRIÁK TELEPÍTÉSE__
 
 __NTC érzékelők telepítése__
 
@@ -140,3 +145,5 @@ A hőmérőket több módon lehet csatlakoztatni a kábelvégekre. Csatlakozó h
 Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzékelőket hővezető paszta használata mellett kell rögzíteni a rézcsövekhez. MŰANYAG CSŐRE TILOS ALKALMAZNI! Vízszintes csövek esetén a cső tetejére, függőleges csövek esetén tetszőleges oldalra. Ha több cső is található az adott szakasznál, akkor olyan elhelyezést kell választani, ami nem befolyásolja a pontos mérést. A rögzítés történhet klipsszel, vagy egyszerűen bandázsolással. FONTOS! Olyan hőálló bandázsszalagot kell alkalmazni, ami nem szívja magába a nedvességet. A többi bandázs anyaga hajlamos lehet az öregedésre és ezért leválhat. Szigetelőszalag sem alkalmas bandázsolásra, mert hő hatására az is leválhat.
 Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így az NTC elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
+<a id="viii"></a>
+__VIII. PC TELEPÍTÉSE__
