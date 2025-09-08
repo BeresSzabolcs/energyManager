@@ -26,7 +26,7 @@ VII. Perifériák telepítése
 VIII. 
 
 
-## I. A VEZÉRLŐRENDSZER BEMUTATÁSA
+## I. A vezérlőrendszer bemutatása
 
 Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
 
