@@ -9,7 +9,7 @@ A dokumentum tartalmazza a vezérlőmodul teljes hardveres és szoftveres anyag�
 
 __TARTALOM__
 
-<a name="i-a-vezerlorendszer-bemutatasa">[I. A vezérlőrendszer bemutatása]</a>
+[I. A vezérlőrendszer bemutatása](#i-a-vezerlorendszer-bemutatasa)
 
 II. A vezérlőrendszer működésének elvi ábrája.
 
