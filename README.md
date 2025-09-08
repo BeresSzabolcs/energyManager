@@ -28,7 +28,7 @@ __TARTALOM__
 <a id="i"></a>
 __I. A VEZÉRLŐRENDSZER BEMUTATÁSA__
 
-Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
+Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve. A vezérlőegység kiegészíthető egy szerver PC-vel, ami eltárolja az előzmények adatait, illetve távolról is vezérelhetővé válik a berendezés.
 
 Működési feszültség: a vezérlőmodul képes működni AC 110V és AC 230V-os 50Hz-es hálózatról is. A szivattyúk és egyéb perifáriáknak is illeszkedniük kell a helyi hálózathoz. 
 
