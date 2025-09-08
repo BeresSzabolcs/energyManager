@@ -9,9 +9,9 @@ A dokumentum tartalmazza a vezérlőmodul teljes hardveres és szoftveres anyag�
 
 __TARTALOM__
 
-[I. A vezérlőrendszer bemutatása](#i-a-vezerlorendszer-bemutatasa)
+[I. A vezérlőrendszer bemutatása](#i)
 
-II. A vezérlőrendszer működésének elvi ábrája.
+[II. A vezérlőrendszer működésének elvi ábrája](#ii)
 
 III. A rendszer kezelése.
 
@@ -25,7 +25,7 @@ VII. Perifériák telepítése
 
 VIII. 
 
-<a id="i-a-vezerlorendszer-bemutatasa"></a>
+<a id="i"></a>
 __I. A VEZÉRLŐRENDSZER BEMUTATÁSA__
 
 Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve.
@@ -37,6 +37,7 @@ Ez a vezérlőmodul három alegységet foglal magába.
 2. Napkollektor rendszer menedzselése. Ez a modul nem a hagyományos glykolos, hanem Drain-Back, vagy visszafolyós rendszerű kollektorhoz lett tervezve. Mint ilyen, a hagyományos rendszerrel is képes együttműködni.
 3. Melegvíz keringetés vezérlése. A használati melegvíz (továbbiahban: HMV) tartály szivattyúvezérlése. Használatával melegen tarthatóak a HMV csövek a magasabb komfortért.
 
+<a id="ii"></a>
 __II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA__
 
 ![kép](images/futes.drawio.svg)
