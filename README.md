@@ -26,7 +26,7 @@ __TARTALOM__
 [VIII. PC telepítése](#viii)
 
 <a id="i"></a>
-__I. A VEZÉRLŐRENDSZER BEMUTATÁSA__
+## I. A VEZÉRLŐRENDSZER BEMUTATÁSA
 
 Az eszköz egy Arduino MEGA alapra épített mikrokontrolleres szabályozó rendszer, ami egyidejűleg szabályozza a fűtés, a napkollektor és a melegvíz keringetéshez szükséges perifériákat. A vezérlő puffertartállyal ellátott __radiátoros__ fűtési és használati melegvíz (továbbiakban: HMV) rendszerekhez lett tervezve. A vezérlőegység kiegészíthető egy szerver PC-vel, ami eltárolja az előzmények adatait, illetve távolról is vezérelhetővé válik a berendezés.
 
@@ -38,12 +38,12 @@ Ez a vezérlőmodul három alegységet foglal magába.
 3. Melegvíz keringetés vezérlése. A használati melegvíz (továbbiahban: HMV) tartály szivattyúvezérlése. Használatával melegen tarthatóak a HMV csövek a magasabb komfortért.
 
 <a id="ii"></a>
-__II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA__
+## II. A FŰTÉSRENDSZER MŰKÖDÉSÉNEK ELVI ÁBRÁJA
 
 ![kép](images/futes.drawio.svg)
 
 <a id="iii"></a>
-__III. A RENDSZER KEZELÉSE (UI)__
+## III. A RENDSZER KEZELÉSE (UI)
 
 A fűtésvezérlő beállításait két módon lehet módosítani. 
 1. Lokálisan a vezérlőn található LCD kijelző és az alatta található navigáló gombok segítségével.
@@ -63,7 +63,7 @@ __RESET__
 A vezérlőegység paneljának jobb felső sarkában található egy fizikai RESET gomb. Ennek megnyomása után az egész rendszer újraindul. Teljes újraindításkor érdemes resetelés előtt hihúzni az USB kábelt a mikrokontrollerből, mert a hozzá kapcsolt számítógép képes tápfeszültség alatt tartani a perifériákat a reset időtartama alatt is. 
 
 <a id="iv"></a>
-__IV. FŰTÉSVEZÉRLÉS__
+## IV. FŰTÉSVEZÉRLÉS
 
 A fűtésrendszer főbb elemei:
 
@@ -129,13 +129,13 @@ A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés 
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete újra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
 <a id="v"></a>
-__V. KOLLEKTOR VEZÉRLÉS__
+## V. KOLLEKTOR VEZÉRLÉS
 
 <a id="vi"></a>
-__VI. HMV KERINGETÉS__
+## VI. HMV KERINGETÉS
 
 <a id="vii"></a>
-__VII. PERIFÉRIÁK TELEPÍTÉSE__
+## VII. PERIFÉRIÁK TELEPÍTÉSE
 
 __NTC érzékelők telepítése__
 
@@ -146,11 +146,11 @@ Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzé
 Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így az NTC elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
 <a id="viii"></a>
-__VIII. PC TELEPÍTÉSE__
+## VIII. PC TELEPÍTÉSE
 
 Ez a rendszer úgy lett kialakítva, hogy zökkenőmentesen működjön **Linux és Windows operációs rendszereken** egyaránt. A vezérlőpanel és a számítógép közötti kommunikáció egy **USB-B/USB-A kábelen** keresztül, a soros portot használva valósul meg.
 
-## Architektúra
+__Architektúra__
 
 A projekt főbb komponensei és azok működése a következő:
 
@@ -158,7 +158,7 @@ A projekt főbb komponensei és azok működése a következő:
 * **Webes felhasználói felület**: A rendszer felhasználói interfésze teljes mértékben böngészőből érhető el.
 * **Adatbázis**: A MySQL szerver kezeli az adatokat.
 
-## Függőségek és telepítés
+__Függőségek és telepítés__
 
 A rendszer futtatásához az alábbi szoftverek előtelepítése szükséges a számítógépre:
 
