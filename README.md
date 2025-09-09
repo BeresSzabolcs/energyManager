@@ -137,6 +137,10 @@ Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fű
 <a id="vii"></a>
 ## VII. PERIFÉRIÁK TELEPÍTÉSE
 
+__Vezérlőpanel programozása__
+
+A panel programozásához egyszerűen töltse fel az energyManager.ino fájlt az Arduino IDE segítségével. Fontos, hogy előtte válassza ki a helyes portot és a panel típusát (Arduino MEGA 2560).
+
 __NTC érzékelők telepítése__
 
 A költséghatékonyság céljából csak egyféle NTC érzékelőt használ minden hőmérő bemenet: 10kΩ THT 3977K ±1%
