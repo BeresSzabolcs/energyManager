@@ -147,3 +147,21 @@ Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra ke
 
 <a id="viii"></a>
 __VIII. PC TELEPÍTÉSE__
+
+Ez a rendszer úgy lett kialakítva, hogy zökkenőmentesen működjön **Linux és Windows operációs rendszereken** egyaránt. A vezérlőpanel és a számítógép közötti kommunikáció egy **USB-B/USB-A kábelen** keresztül, a soros portot használva valósul meg.
+
+## Architektúra
+
+A projekt főbb komponensei és azok működése a következő:
+
+* **Python segédprogram**: Ez a modul vezérli a kommunikációt. Létrehoz egy **duplex kapcsolatot** a vezérlőpanel és egy **MySQL szerver** között.
+* **Webes felhasználói felület**: A rendszer felhasználói interfésze teljes mértékben böngészőből érhető el.
+* **Adatbázis**: A MySQL szerver kezeli az adatokat.
+
+## Függőségek és telepítés
+
+A rendszer futtatásához az alábbi szoftverek előtelepítése szükséges a számítógépre:
+
+* **Apache szerver** a webes felület kiszolgálásához.
+* **MySQL adatbáziskezelő** az adatok tárolásához.
+* **Python** futtatókörnyezet a kommunikációs modulhoz.
