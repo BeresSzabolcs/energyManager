@@ -171,18 +171,31 @@ def clear_commands_in_db(cursor, db_conn):
 
 def update_current_status_in_db(cursor, db_conn, status_data):
     try:
-        columns = status_data.keys()
-        values = [status_data[key] for key in columns]
+        # Csak azokat a kulcsokat tartjuk meg, amik a VARS_TO_COMMAND listában vannak.
+        # Ez a kulcsszavak szűrése a beérkezett adatokból, így eldobva a hibásakat.
+        filtered_status_data = {key: value for key, value in status_data.items() if key in VARS_TO_COMMAND}
+        
+        if not filtered_status_data:
+            print("Figyelem: A beérkezett adatok nem tartalmaztak egyetlen érvényes kulcsot sem az adatbázis frissítéséhez.")
+            return
+
+        columns = filtered_status_data.keys()
+        values = [filtered_status_data[key] for key in columns]
         
         set_clauses = [f"`{col}` = %s" for col in columns]
         sql = f"UPDATE current SET {', '.join(set_clauses)}, `datetime` = NOW() WHERE 1"
         
         cursor.execute(sql, tuple(values))
         db_conn.commit()
+        #print("Adatbázis frissítés sikeresen befejeződött.")
     except mysql.connector.Error as err:
         print(f"Hiba az aktuális adatok frissítésekor az adatbázisban: {err}")
+        # Logold a hibás adatokat is
+        log_raw_data_to_file_and_db(cursor, db_conn, f"Adatbázis frissítési hiba: {err} | Adatok: {status_data}")
     except Exception as e:
         print(f"Ismeretlen hiba az aktuális adatok frissítésekor: {e}")
+        # Logold a hibás adatokat
+        log_raw_data_to_file_and_db(cursor, db_conn, f"Ismeretlen hiba: {e} | Adatok: {status_data}")
 
 def log_status_to_db(cursor, db_conn, status_data):
     try:
