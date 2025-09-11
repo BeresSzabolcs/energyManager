@@ -203,6 +203,7 @@ def log_raw_data_to_file_and_db(cursor, db_conn, raw_data):
     date = now.strftime("%Y-%m-%d")
     date_and_time = now.strftime("%Y-%m-%d %H:%M:%S")
     
+    """
     try:
         os.makedirs("debugs", exist_ok=True)
         file_path = f"debugs/debug-{date}.txt"
@@ -212,7 +213,8 @@ def log_raw_data_to_file_and_db(cursor, db_conn, raw_data):
         print(f"Hiba a debug fájlba íráskor ({file_path}): {e}")
     except Exception as e:
         print(f"Ismeretlen hiba a debug fájlba íráskor: {e}")
-
+    """
+    
     try:
         sql = "INSERT INTO logs (id, datetime, log) VALUES (0, NOW(), %s)"
         cursor.execute(sql, (raw_data,))
