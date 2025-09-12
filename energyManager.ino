@@ -927,8 +927,10 @@ void loop(){
 			Serial.print(F(" - last_temp: ")); Serial.print(last_temp);
 			Serial.print(F(" = dT ")); Serial.println(dT, 3);
 			*/
-			if(debug == 1){
-				Serial.print(F("dT: ")); Serial.println(dT, 3);
+			if(heating_is == 1){
+				if(debug == 1){
+					Serial.print(F("Heat management is active. dT: ")); Serial.println(dT, 3);
+				}
 			}
 			
 		}
@@ -1786,7 +1788,7 @@ void heatManagement(){
 	float avg_outgoing_temp; // Lokális változó, nem kell globálisan deklarálni
 	if(emergency_mode == 0){ // Csak ha nincs vészüzem
 		if(heating_is == 1){ // Ha a fűtés engedélyezve van
-			if(debug == 1) Serial.println(F("Heat management in process..."));
+			//if(debug == 1) Serial.println(F("Heat management in process..."));
 			
 			// Ha az aktuális hőmérséklet a célhőmérséklet alatt van
 			if(current_temp <= target_temp + 0.2){
@@ -1892,14 +1894,20 @@ void heatManagement(){
 				
 				// Szivattyú és gázkazán vezérlés
 				if(heater_tank_temp < target_outgoing_temp && heater_outgoing_temp < target_outgoing_temp){
-					heater_pump = 0; // Fűtés szivattyú kikapcsol
-					if(debug == 1) Serial.println(F("Heater tank colder than target outgoing temp. Gas boiler mode active."));
+					if(heater_pump != 0){
+						heater_pump = 0; // Fűtés szivattyú kikapcsol
+						if(debug == 1) Serial.println(F("Heater tank colder than target outgoing temp. Gas boiler mode active."));
+					}
 					if(current_temp <= target_temp){
-						gas_boiler = 1; // Gázkazán bekapcsol
-						if(debug == 1) Serial.println(F("Current temp lower than target temp. Gas boiler ON"));
+						if(gas_boiler != 1){
+							gas_boiler = 1; // Gázkazán bekapcsol
+							if(debug == 1) Serial.println(F("Current temp lower than target temp. Gas boiler ON"));
+						}
 					}else{
-						gas_boiler = 0; // Gázkazán kikapcsol
-						if(debug == 1) Serial.println(F("Current temp higher than target temp. Gas boiler OFF"));
+						if(gas_boiler != 0){
+							gas_boiler = 0; // Gázkazán kikapcsol
+							if(debug == 1) Serial.println(F("Current temp higher than target temp. Gas boiler OFF"));
+						}
 					}
 				}else{
 					if(heater_pump == 0){ // Ha a szivattyú ki van kapcsolva
@@ -1932,19 +1940,26 @@ void heatManagement(){
 				if(debug == 1) Serial.println(F("°C"));
 			}else if(current_temp >= target_temp + 0.5 && heater_pump == 1){
 				// Ha a hőmérséklet jelentősen a cél felett van, szivattyú leáll
-				heater_pump = 0;
-				if(debug == 1) Serial.print(F("Current temp higher, than target temp. Heater pump stopped. "));						
-				if(debug == 1) Serial.print(F("Target temp: "));
-				if(debug == 1) Serial.print(target_temp);
-				if(debug == 1) Serial.println(F("°C"));
+				if(heater_pump != 0){
+					heater_pump = 0;
+					if(debug == 1) Serial.print(F("Current temp higher, than target temp. Heater pump stopped. "));						
+					if(debug == 1) Serial.print(F("Target temp: "));
+					if(debug == 1) Serial.print(target_temp);
+					if(debug == 1) Serial.println(F("°C"));
+				}
 			}else{
 				// Általános eset, ha a hőmérséklet a cél felett van
-				if(gas_boiler == 1 && heater_tank_temp > 50) gas_boiler = 0;
-				if(heater_pump == 1) heater_pump = 0;
-				if(debug == 1) Serial.println(F("Current temp higher, than target temp."));						
-				if(debug == 1) Serial.print(F("Target temp: "));
-				if(debug == 1) Serial.print(target_temp);
-				if(debug == 1) Serial.println(F("°C"));
+				if(gas_boiler == 1 && heater_tank_temp > 50){
+					gas_boiler = 0;
+					if(debug == 1) Serial.println(F("Current temp higher, than target temp and the heater tank is warm. Gas boiler OFF."));		
+				}
+				if(heater_pump == 1){
+					heater_pump = 0;
+					if(debug == 1) Serial.println(F("Current temp higher, than target temp."));						
+					if(debug == 1) Serial.print(F("Target temp: "));
+					if(debug == 1) Serial.print(target_temp);
+					if(debug == 1) Serial.println(F("°C"));
+				}
 			}
 		}			
 	}
