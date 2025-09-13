@@ -929,7 +929,11 @@ void loop(){
 			*/
 			if(heating_is == 1){
 				if(debug == 1){
-					Serial.print(F("Heat management is active. dT: ")); Serial.println(dT, 3);
+					Serial.print(F("Heat management is active. dT: ")); 
+					Serial.print(dT, 3);
+					Serial.print(F(" Current temp: "));
+					Serial.print(current_temp, 2);
+					Serial.print(F(" °C"));
 				}
 			}
 			
