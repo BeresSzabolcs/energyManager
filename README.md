@@ -132,7 +132,7 @@ Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fű
 
 <a id="v"></a>
 ## V. A kollektor rendszer működésének elvi ábrája
-![kép](images/kollektor.drawio.svg)
+![kép](images/Kollektor.drawio.svg)
 
 <a id="vi"></a>
 ## VI. KOLLEKTOR VEZÉRLÉS
@@ -151,7 +151,6 @@ A kollektorrendszer főbb elemei:
 10. Vízszintmérő modul
 11. Adatgyűjtő bővítőmodul
 
-![kép](images/futes.drawio.svg)
 <a id="vii"></a>
 ## VII. HMV KERINGETÉS
 
