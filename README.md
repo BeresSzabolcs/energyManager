@@ -160,8 +160,8 @@ NTC érzékelők listája:
 
 A kollektor rendszer üzemmódjai:
 
-1.Automata üzemmód
-2.Kézi üzemmód
+1. Automata üzemmód
+2. Kézi üzemmód
 
 Automata üzemmódban a rendszer mérlegel, ideális időpontban indítja és állítja le a kollektorszivattyút, illetve önműködően állítja a keverőszelepet is, ami a két tartály közül választja ki a melegítendő tartályt.
 
