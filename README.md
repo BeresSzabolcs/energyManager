@@ -165,20 +165,20 @@ A kollektor rendszer üzemmódjai:
 
 Automata üzemmódban a rendszer mérlegel, ideális időpontban indítja és állítja le a kollektorszivattyút, illetve önműködően állítja a keverőszelepet is, ami a két tartály közül választja ki a melegítendő tartályt.
 
-Az automatikus bekapcsolás:
+__Az automatikus bekapcsolás:::
 A szivattyú akkor indul el automatikusan, ha a kollektor fej hőmérséklete melegebb, mint a melegebbik tartály hőmérséklete + 50°C, vagy ha a fej hőmérséklete magasabb, mint 90°C, de a szivattyú indítása több feltételhez van kötve. Mivel a különböző hőmérsékleten a víz oxigéntartalma folyamatosan változik, ezért meleg állapotban történő indításnál másképpen viselkedik a szivattyú, mint hidegen. Meleg állapotban hajlamos lehet a levegősödésre, ami hatására nem tudja előállítani a szükséges víznyomást az újrainduláshoz. Ezért a szivattyú indítása több lépcsős feladat. Hideg rendszernél a szivattyú "cold start" üzemmódban azonnal indul. Meleg állapotban azonban több indítási lökettel, a "kick start" üzemmódot használva indul el. Indítás után figyeli, hogy felépül-e a nyomás a felszálló ágon, illetve azt is, hogy visszahűlt-e a kollektor fej az indításkor eltárolt állapothoz képest. Ha bármelyik hiányzik, a szivattyú megáll. Megvárja amíg a nyomás távozik a felszálló ági csőből, majd újabb kísérletet tesz az indításra. Ha 15 alkalommal sem sikerült az indítási folyamat, a rendszer hibaüzenetet generál és kikapcsolja saját magát. Amennyiben az indítási folyamat sikerrel zárul, a rendszer üzemmódot vált.
 
-Az automatikus futás:
+__Az automatikus futás:__
 A rendszer alapértelmezetten a HMV tartályt melegíti fel először. Ha a tartály elérte a 80°C-t, a rendszer átvált a fűtéstartály körre. Meleg (80°C) fűtéstartály esetén a szelep visszaállítja a keringést a HMV tartály felé. ha mindkét tartály forró, a szelepet a fűtéstartály felé állítva folytatja a rendszer a melegítést. (A fűtéstartály jobban védve van a túlmelegedéstől, képes a rendszer automatikusan visszahűteni túlmelegedés esetén.)
 A melegítési folyamat: a HMV tartály melegítésekor a rendszer figyeli a kimenő és a visszatérő csövek hőmérsékletének a különbségét. Nagy hőkülönbség esetén a HMV tartályt melegíti a rendszer először. A napsugárzás mérséklődése esetén a két cső hőmérsékletkülönbsége csökken. Ilyenkor a szivattyú nem áll le, hanem a szelep átvált a másik tartály irányába. A hűvösebb tartálynál a két cső hőkülönbsége magasabb lesz.
 
-Az automatikus leállás:
+__Az automatikus leállás:__
 Automatikus leállást több esemény is ki tud váltani.
 Üzemszerűen: amikor a két cső hőkülönbsége 1°C alá csökken és a szelep már a hidegebb tartály felé áll, akkor állítja meg a szivattyút. 
 Levegősödés esetén: ha a felszálló oldal nyomása 0.2 bar alá csökken, a szivattyút leállítja.
 Üzemzavar esetén: ha a Drain-back tartály vízszintje eléri az üres jelzést és legalább 30 másodpercig nem tér vissza a tartály szintje, azt feltételezi a rendszer, hogy nincs elegendő hűtőközeg. Ilyenkor a rendszer megáll. 
 
-Kézi üzemmódban a felhasználó által kapott utasításokat hajtja végre. Ilyenkor nincs hibakezelés. Nem figyeli a rendszernyomást és a tartály telítettségét sem.  
+__Kézi üzemmód__ban a felhasználó által kapott utasításokat hajtja végre. Ilyenkor nincs hibakezelés. Nem figyeli a rendszernyomást és a tartály telítettségét sem.  
 
 
 <a id="vii"></a>
