@@ -11,19 +11,21 @@ __TARTALOM__
 
 [I. A vezérlőrendszer bemutatása](#i)
 
-[II. A vezérlőrendszer működésének elvi ábrája](#ii)
+[II. A fűtési rendszer működésének elvi ábrája](#ii)
 
 [III. A rendszer kezelése.](#iii)
 
 [IV. Fűtésvezérlés](#iv)
 
-[V. Kollektor vezérlés](#v)
+[V. A kollektor rendszer működésének elvi ábrája](#v)
 
-[VI. HMV keringetés](#vi)
+[VI. Kollektor vezérlés](#vi)
 
-[VII. Perifériák telepítése](#vii)
+[VII. HMV keringetés](#vii)
 
-[VIII. PC telepítése](#viii)
+[VIII. Perifériák telepítése](#viii)
+
+[IX. PC telepítése](#ix)
 
 <a id="i"></a>
 ## I. A VEZÉRLŐRENDSZER BEMUTATÁSA
@@ -129,13 +131,32 @@ A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés 
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete újra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
 <a id="v"></a>
-## V. KOLLEKTOR VEZÉRLÉS
+## V. A kollektor rendszer működésének elvi ábrája
+![kép](images/kollektor.drawio.svg)
 
 <a id="vi"></a>
-## VI. HMV KERINGETÉS
+## VI. KOLLEKTOR VEZÉRLÉS
 
+A kollektorrendszer főbb elemei:
+
+1. Vezérlőmodul
+2. Fűtéstartály (hőcserélő kör)
+3. HMV tartáy (hőcserélő kör)
+4. Hűtőközeg gyűjtőtartály (Draink-back tartály)
+5. Kollektor szivattyú
+6. Keverőszelep (24V tápfeszültséggel, 0-10V-ig állítható szelepállással, pl. Siemens SSB161.05HF)
+7. Kollektor fej
+8. NTC érzékelők
+9. Nyomásátalakító (5V tápfeszültség, 0.5 V - 4.5 V <-> 0 bar - 10 bar méréstartománnyal)
+10. Vízszintmérő modul
+11. Adatgyűjtő bővítőmodul
+
+![kép](images/futes.drawio.svg)
 <a id="vii"></a>
-## VII. PERIFÉRIÁK TELEPÍTÉSE
+## VII. HMV KERINGETÉS
+
+<a id="viii"></a>
+## VIII. PERIFÉRIÁK TELEPÍTÉSE
 
 __Vezérlőpanel programozása__
 
@@ -149,8 +170,8 @@ A hőmérőket több módon lehet csatlakoztatni a kábelvégekre. Csatlakozó h
 Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzékelőket hővezető paszta használata mellett kell rögzíteni a rézcsövekhez. __MŰANYAG CSŐRE NEM ALKALMAZHATÓ__ a cső hőszigetelő hatása miatt. A mérés pontatlan lesz. Ez esetben jó hővezető mérőpontok kialakítása szükséges, például merülőhüvellyel. Vízszintes csövek esetén a cső tetejére, függőleges csövek esetén tetszőleges oldalra. Ha több cső is található az adott szakasznál, akkor olyan elhelyezést kell választani, ami nem befolyásolja a pontos mérést. A rögzítés történhet klipsszel, vagy egyszerűen bandázsolással. FONTOS! Olyan hőálló bandázsszalagot kell alkalmazni, ami nem szívja magába a nedvességet. A többi bandázs anyaga hajlamos lehet az öregedésre és ezért leválhat. Szigetelőszalag sem alkalmas bandázsolásra, mert hő hatására az is leválhat.
 Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így az NTC elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
-<a id="viii"></a>
-## VIII. PC TELEPÍTÉSE
+<a id="ix"></a>
+## IX. PC TELEPÍTÉSE
 
 Ez a rendszer úgy lett kialakítva, hogy zökkenőmentesen működjön **Linux és Windows operációs rendszereken** egyaránt. A vezérlőpanel és a számítógép közötti kommunikáció egy **USB-B/USB-A kábelen** keresztül, a soros portot használva valósul meg.
 
