@@ -159,6 +159,7 @@ NTC érzékelők listája:
 5. HMV tartály hőmérő. Pozícionálás: a használati melegvíztatály felső szegmensében, merülőhüvelyben kell elhelyezni.
 
 A kollektor rendszer üzemmódjai:
+
 1.Automata üzemmód
 2.Kézi üzemmód
 
