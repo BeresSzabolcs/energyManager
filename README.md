@@ -174,10 +174,11 @@ A melegítési folyamat: a HMV tartály melegítésekor a rendszer figyeli a kim
 
 __Az automatikus leállás:__
 Automatikus leállást több esemény is ki tud váltani.
-
-<u>Üzemszerűen:</u> amikor a két cső hőkülönbsége 1°C alá csökken és a szelep már a hidegebb tartály felé áll, akkor állítja meg a szivattyút.  
-Levegősödés esetén: ha a felszálló oldal nyomása 0.2 bar alá csökken, a szivattyút leállítja.  
-Üzemzavar esetén: ha a Drain-back tartály vízszintje eléri az üres jelzést és legalább 30 másodpercig nem tér vissza a tartály szintje, azt feltételezi a rendszer, hogy nincs elegendő hűtőközeg. Ilyenkor a rendszer megáll.  
+<ul>
+<li>Üzemszerűen: amikor a két cső hőkülönbsége 1°C alá csökken és a szelep már a hidegebb tartály felé áll, akkor állítja meg a szivattyút.</li>
+<li>Levegősödés esetén: ha a felszálló oldal nyomása 0.2 bar alá csökken, a szivattyút leállítja.</li>
+<li>Üzemzavar esetén: ha a Drain-back tartály vízszintje eléri az üres jelzést és legalább 30 másodpercig nem tér vissza a tartály szintje, azt feltételezi a rendszer, hogy nincs elegendő hűtőközeg. Ilyenkor a rendszer megáll.</li>
+</ul>
 
 __Kézi üzemmód:__
 A felhasználó által kapott utasításokat hajtja végre. Ilyenkor nincs hibakezelés. Nem figyeli a rendszernyomást és a tartály telítettségét sem.  
