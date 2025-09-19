@@ -11,19 +11,21 @@ __TARTALOM__
 
 [I. A vezérlőrendszer bemutatása](#i)
 
-[II. A vezérlőrendszer működésének elvi ábrája](#ii)
+[II. A fűtési rendszer működésének elvi ábrája](#ii)
 
 [III. A rendszer kezelése.](#iii)
 
 [IV. Fűtésvezérlés](#iv)
 
-[V. Kollektor vezérlés](#v)
+[V. A kollektor rendszer működésének elvi ábrája](#v)
 
-[VI. HMV keringetés](#vi)
+[VI. Kollektor vezérlés](#vi)
 
-[VII. Perifériák telepítése](#vii)
+[VII. HMV keringetés](#vii)
 
-[VIII. PC telepítése](#viii)
+[VIII. Perifériák telepítése](#viii)
+
+[IX. PC telepítése](#ix)
 
 <a id="i"></a>
 ## I. A VEZÉRLŐRENDSZER BEMUTATÁSA
@@ -129,13 +131,64 @@ A fűtőbetét kivezérlésének feltétele, hogy az elektromos tartályfűtés 
 Az elektromos fűtés folyamtos üzemre van tervezve. A tartályt 80.5°C-ig fűti fel, ott lekapcsolja a kimenetét. 80°C alatt a kimenet automatikusan visszakapcsol. A fosszilis kazán használata esetén, ha a fosszilis kazán kimenete melegebb, mint a tartály hőmérséklete, a fűtőbetét kimenete kikapcsol. Miután a cső hőmérséklete újra alacsonyabb, mint a tartály hőmérséklete, az elektromos fűtés automatikusan visszakapcsol.
 
 <a id="v"></a>
-## V. KOLLEKTOR VEZÉRLÉS
+## V. A kollektor rendszer működésének elvi ábrája
+![kép](images/Kollektor.drawio.svg)
 
 <a id="vi"></a>
-## VI. HMV KERINGETÉS
+## VI. KOLLEKTOR VEZÉRLÉS
+
+A kollektorrendszer főbb elemei:
+
+1. Vezérlőmodul
+2. Fűtéstartály (hőcserélő kör)
+3. HMV tartáy (hőcserélő kör)
+4. Hűtőközeg gyűjtőtartály (Draink-back tartály)
+5. Kollektor szivattyú
+6. Keverőszelep (24V tápfeszültséggel, 0-10V-ig állítható szelepállással, pl. Siemens SSB161.05HF)
+7. Kollektor fej
+8. NTC érzékelők
+9. Nyomásátalakító (5V tápfeszültség, 0.5 V - 4.5 V <-> 0 bar - 10 bar méréstartománnyal)
+10. Vízszintmérő modul
+11. Adatgyűjtő bővítőmodul
+
+NTC érzékelők listája:
+1. Kollektor fej hőmérő. (collector_head_temp) Pozícionálás: A kollektor fejben található merülőhüvelybe kell szerelni, ennek hiányában közvetlenül a kollektor bekötő csövére, közel a fejhez.
+2. Kimenő hőmérséklet hőmérő. (collector_outgoing_temp) Pozícionálás: Közvetlenül a keverőszelep után, ahol már mindkét kör eredő hőmérsékletét tudja mérni.
+3. Bejövő (visszatérő) hőmérséklet hőmérő. (collector_incoming_temp) Pozícionálás: a leszálló ági vízcsőre kell elhelyezni, ahol a fejtől leérkező melegvíz hőmérsékletét tudja mérni.
+4. Fűtéstartály hőmérő. Pozícionálás: a fűtéstatály felső szegmensében, merülőhüvelyben kell elhelyezni. (Megegyezik a fűtésrendszer hőmérőjével, a kollektor rendszerhez nem kell külön mégegyet felszerelni)
+5. HMV tartály hőmérő. Pozícionálás: a használati melegvíztatály felső szegmensében, merülőhüvelyben kell elhelyezni.
+
+A kollektor rendszer üzemmódjai:
+
+1. Automata üzemmód
+2. Kézi üzemmód
+
+Automata üzemmódban a rendszer mérlegel, ideális időpontban indítja és állítja le a kollektorszivattyút, illetve önműködően állítja a keverőszelepet is, ami a két tartály közül választja ki a melegítendő tartályt.
+
+__Az automatikus bekapcsolás:__
+A szivattyú akkor indul el automatikusan, ha a kollektor fej hőmérséklete melegebb, mint a melegebbik tartály hőmérséklete + 50°C, vagy ha a fej hőmérséklete magasabb, mint 90°C, de a szivattyú indítása több feltételhez van kötve. Mivel a különböző hőmérsékleten a víz oxigéntartalma folyamatosan változik, ezért meleg állapotban történő indításnál másképpen viselkedik a szivattyú, mint hidegen. Meleg állapotban hajlamos lehet a levegősödésre, ami hatására nem tudja előállítani a szükséges víznyomást az újrainduláshoz. Ezért a szivattyú indítása több lépcsős feladat. Hideg rendszernél a szivattyú "cold start" üzemmódban azonnal indul. Meleg állapotban azonban több indítási lökettel, a "kick start" üzemmódot használva indul el. Indítás után figyeli, hogy felépül-e a nyomás a felszálló ágon, illetve azt is, hogy visszahűlt-e a kollektor fej az indításkor eltárolt állapothoz képest. Ha bármelyik hiányzik, a szivattyú megáll. Megvárja amíg a nyomás távozik a felszálló ági csőből, majd újabb kísérletet tesz az indításra. Ha 15 alkalommal sem sikerült az indítási folyamat, a rendszer hibaüzenetet generál és kikapcsolja saját magát. Amennyiben az indítási folyamat sikerrel zárul, a rendszer üzemmódot vált.
+
+__Az automatikus futás:__
+A rendszer alapértelmezetten a HMV tartályt melegíti fel először. Ha a tartály elérte a 80°C-t, a rendszer átvált a fűtéstartály körre. Meleg (80°C) fűtéstartály esetén a szelep visszaállítja a keringést a HMV tartály felé. ha mindkét tartály forró, a szelepet a fűtéstartály felé állítva folytatja a rendszer a melegítést. (A fűtéstartály jobban védve van a túlmelegedéstől, képes a rendszer automatikusan visszahűteni túlmelegedés esetén.)
+A melegítési folyamat: a HMV tartály melegítésekor a rendszer figyeli a kimenő és a visszatérő csövek hőmérsékletének a különbségét. Nagy hőkülönbség esetén a HMV tartályt melegíti a rendszer először. A napsugárzás mérséklődése esetén a két cső hőmérsékletkülönbsége csökken. Ilyenkor a szivattyú nem áll le, hanem a szelep átvált a másik tartály irányába. A hűvösebb tartálynál a két cső hőkülönbsége magasabb lesz.
+
+__Az automatikus leállás:__
+Automatikus leállást több esemény is ki tud váltani.
+<ul>
+<li>Üzemszerűen: amikor a két cső hőkülönbsége 1°C alá csökken és a szelep már a hidegebb tartály felé áll, akkor állítja meg a szivattyút.</li>
+<li>Levegősödés esetén: ha a felszálló oldal nyomása 0.2 bar alá csökken, a szivattyút leállítja.</li>
+<li>Üzemzavar esetén: ha a Drain-back tartály vízszintje eléri az üres jelzést és legalább 30 másodpercig nem tér vissza a tartály szintje, azt feltételezi a rendszer, hogy nincs elegendő hűtőközeg. Ilyenkor a rendszer megáll.</li>
+</ul>
+
+__Kézi üzemmód:__
+A felhasználó által kapott utasításokat hajtja végre. Ilyenkor nincs hibakezelés. Nem figyeli a rendszernyomást és a tartály telítettségét sem.  
+
 
 <a id="vii"></a>
-## VII. PERIFÉRIÁK TELEPÍTÉSE
+## VII. HMV KERINGETÉS
+
+<a id="viii"></a>
+## VIII. PERIFÉRIÁK TELEPÍTÉSE
 
 __Vezérlőpanel programozása__
 
@@ -149,8 +202,8 @@ A hőmérőket több módon lehet csatlakoztatni a kábelvégekre. Csatlakozó h
 Az NTC érzékelők elhelyezése: Az elekromosan bekötött és szigetelt érzékelőket hővezető paszta használata mellett kell rögzíteni a rézcsövekhez. __MŰANYAG CSŐRE NEM ALKALMAZHATÓ__ a cső hőszigetelő hatása miatt. A mérés pontatlan lesz. Ez esetben jó hővezető mérőpontok kialakítása szükséges, például merülőhüvellyel. Vízszintes csövek esetén a cső tetejére, függőleges csövek esetén tetszőleges oldalra. Ha több cső is található az adott szakasznál, akkor olyan elhelyezést kell választani, ami nem befolyásolja a pontos mérést. A rögzítés történhet klipsszel, vagy egyszerűen bandázsolással. FONTOS! Olyan hőálló bandázsszalagot kell alkalmazni, ami nem szívja magába a nedvességet. A többi bandázs anyaga hajlamos lehet az öregedésre és ezért leválhat. Szigetelőszalag sem alkalmas bandázsolásra, mert hő hatására az is leválhat.
 Telepítéskor a rézcsőre egy réteg szigetetlőszalagot kell tekerni, arra kerüljön a hővezető paszta, a pasztára az érzékelő. Így az NTC elektromosan szigetelve lesz, miközben a hővezetés megmarad.
 
-<a id="viii"></a>
-## VIII. PC TELEPÍTÉSE
+<a id="ix"></a>
+## IX. PC TELEPÍTÉSE
 
 Ez a rendszer úgy lett kialakítva, hogy zökkenőmentesen működjön **Linux és Windows operációs rendszereken** egyaránt. A vezérlőpanel és a számítógép közötti kommunikáció egy **USB-B/USB-A kábelen** keresztül, a soros portot használva valósul meg.
 
