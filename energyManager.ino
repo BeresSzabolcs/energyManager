@@ -346,6 +346,8 @@ const unsigned long EMPTY_TANK_DELAY = 60000;
 unsigned long pumpStartTime = 0;
 
 // VÁLTOZÓK: Globális változók a pumpa futásidejének méréséhez és a késleltetésekhez
+const unsigned long DELAY_5_SECONDS = 5000;
+const unsigned long DELAY_10_SECONDS = 10000;
 const unsigned long DELAY_1_MINUTE = 60000;
 const unsigned long DELAY_2_MINUTES = 120000;
 const unsigned long DELAY_2_5_MINUTES = 150000;
@@ -355,6 +357,12 @@ const unsigned long DELAY_15_MINUTES = 900000;
 const unsigned long DELAY_30_MINUTES = 1800000;
 const unsigned long DELAY_1_HOUR = 3600000;
 const unsigned long DELAY_2_HOURS = 7200000;
+
+// Változók a szivattyú letapadásgátlóhoz
+unsigned long last_heater_pump_off = 0;
+int anti_adhesion_process = 0;
+const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 3 * 24 * 60 * 60 * 1000UL; // 3 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
+
 
 float max_tank_temp = 90;
 float min_tank_temp = 5;
@@ -768,7 +776,7 @@ void loop(){
 		digitalWrite(heater_pump_pin, HIGH); Serial.println(F("Heater pump ON")); last_heater_pump_status = heater_pump;
 	}
 	if(heater_pump == 0 && last_heater_pump_status == 1){
-		digitalWrite(heater_pump_pin, LOW); Serial.println(F("Heater pump OFF")); last_heater_pump_status = heater_pump;
+		digitalWrite(heater_pump_pin, LOW); Serial.println(F("Heater pump OFF")); last_heater_pump_status = heater_pump; last_heater_pump_off = millis();
 	}
 
 	if(collector_pump == 1 && last_collector_pump_status == 0){
@@ -957,6 +965,8 @@ void loop(){
 	}
 	*/
 	collectorManagement();
+	
+	antiAdhesion();
 
 	// Víz keringetés menedzsment (nem blokkoló)
 	if(lastWaterManage + waterManagementDelay < timeCounter){
@@ -2050,4 +2060,57 @@ void floatToCAN(byte can_id, int isCommand, float f){
     Serial.print(F(", Val="));
     Serial.println(f, 2); // Print with 2 decimal places
   }
+}
+
+void antiAdhesion() {
+    // A funkció csak akkor fut, ha nincs vészüzem, a szivattyú nincs üzemben és régebben áll, mint a letapadásgátló intervalluma.
+    if (emergency_mode == 0) {
+        if (anti_adhesion_process == 0) {
+            // Ellenőrizzük, hogy eltelt-e az egy hetes intervallum az utolsó karbantartás óta.
+            // A feltétel ellenőrzi, hogy a current_time - last_heater_pump_off >= interval.
+            if (millis() - last_heater_pump_off >= PUMP_ANTI_ADHESION_INTERVAL) {
+
+                // Ellenőrizzük a feltételeket a pumpa indításához.
+                // (Nyomás > 0.5 bar és a pumpa jelenleg kikapcsolt állapotban van)
+                if (heater_pressure > 0.5 && heater_pump != 1) {
+
+                    if(debug == 1) Serial.println(F("Anti-adhesion process started."));
+
+                    // Állítsuk az állapotot "folyamatban" módra.
+                    anti_adhesion_process = 1;
+
+                    // Ideiglenesen kapcsoljuk be a szivattyút a beállított időre.
+                    // A fizikai kapcsolást a loop() végén lévő logikád végzi.
+                    heater_pump = 1;
+
+                    // Mentse az időpontot, amikor elindult a folyamat.
+                    last_heater_pump_off = millis();
+                }
+            }
+        }
+
+        // Ha a pumpa fut a karbantartás miatt, ellenőrizzük, hogy eltelt-e a futási idő.
+        else if (anti_adhesion_process == 1) {
+            // Ha eltelt a futási idő
+            if (millis() - last_heater_pump_off >= DELAY_10_SECONDS) {
+
+                // Állítsuk vissza az állapotot "inaktív" módra.
+                anti_adhesion_process = 0;
+
+                // Állítsuk le a szivattyút.
+                heater_pump = 0;
+
+                if(debug == 1) Serial.println(F("Anti-adhesion process finished."));
+
+                // Frissítsük az utolsó kikapcsolás időpontját az új karbantartás miatt.
+                last_heater_pump_off = millis();
+            }
+        }
+    } else {
+        // Ha a fűtés be van kapcsolva, reseteljük a folyamat állapotát,
+        // hogy ne zavarja meg a fő logikát.
+        anti_adhesion_process = 0;
+        // Ezzel a fűtési ciklus végén, ha a fűtés kikapcsol, a karbantartási időzítő is elindul.
+        last_heater_pump_off = millis();
+    }
 }
