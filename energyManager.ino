@@ -174,7 +174,7 @@ unsigned long valveDelay = 10000;
 unsigned long lastValveMove = 0;
 
 unsigned long lastGetValues = 0;
-unsigned long getValuesDelay = 20000;
+unsigned long getValuesDelay = 1000;
 
 unsigned long lastHeatingManage = 0;
 unsigned long heatingManagementDelay = 60000;
@@ -361,7 +361,7 @@ const unsigned long DELAY_2_HOURS = 7200000;
 // Változók a szivattyú letapadásgátlóhoz
 unsigned long last_heater_pump_off = 0;
 int anti_adhesion_process = 0;
-const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 3 * 24 * 60 * 60 * 1000UL; // 3 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
+const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24 * 60 * 60 * 1000UL; // 1 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
 
 
 float max_tank_temp = 90;
@@ -1067,7 +1067,7 @@ void getValues(){
 	collector_pressure_water = getP4d5(collector_pressure_water_pin, collector_pressure_water);
 	
 	menu.update(); // Menü frissítése az új adatokkal
-	delay(10); // Késleltetés a getValues() végén (megtartva a kérésnek megfelelően)
+	delay(5); // Késleltetés a getValues() végén (megtartva a kérésnek megfelelően)
 }
 /*
 // Kollektor menedzsment logika
