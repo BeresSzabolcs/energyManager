@@ -664,7 +664,7 @@ void loop(){
 		error_trigger = 4; heating_is = 0; collector_is = 0; gas_boiler = 0; bypass_valve = 0; heater_pump = 1;
 		Serial.println(F("Heater tank temp sensor fault")); error_message = 3;
 	}
-	if(current_temp < -100 || current_temp > 150){
+	if(current_temp < -100 || current_temp > 100){
 		error_trigger = 1; heating_is = 0; gas_boiler = 1;
 		if(heater_tank_temp > 50){ bypass_valve = 0; }else{ bypass_valve = 50; }
 		Serial.println(F("Current temp sensor fault")); error_message = 4;
@@ -839,7 +839,7 @@ void loop(){
 	// Elektromos fűtés szabályozás
 	if(heating_is == 1 && AC_heating == 1 && AC_incoming == 1){
 		if(heater_tank_temp < 80.5){
-			if(heater_tank_temp < 80 && heater_wood_burning_temp <= heater_tank_temp){
+			if(heater_tank_temp < 80 && heater_wood_burning_temp < heater_tank_temp - 5){
 				if(AC_remote == 0){
 					digitalWrite(AC_heating_pin, HIGH); AC_remote = 1;
 					if(debug == 1) Serial.println(F("A tartaly homerseklete 80 fok alatt. Az elektromos futes bekapcsol.."));
@@ -938,10 +938,7 @@ void loop(){
 			if(heating_is == 1){
 				if(debug == 1){
 					Serial.print(F("Heat management is active. dT: ")); 
-					Serial.print(dT, 3);
-					Serial.print(F(" Current temp: "));
-					Serial.print(current_temp, 2);
-					Serial.print(F(" °C"));
+					Serial.println(dT, 3);
 				}
 			}
 			
@@ -1915,7 +1912,7 @@ void heatManagement(){
                 }
                 dt_exe = 1; // Delta T végrehajtva
             } else if(debug == 1) {
-                Serial.println(F("Várakozás új dT értékre."));
+                //Serial.println(F("Várakozás új dT értékre."));
             }
         }
     }
@@ -1925,7 +1922,7 @@ void heatManagement(){
 
     // 3. HŐFORRÁS VEZÉRLÉS (A hiszterézis logikával)
     
-    // A Gázkazán Üzemmód feltétele: csak akkor váltson, ha már a tartály is hideg ÉS a kimenő víz is hideg.
+    // A Gázkazán Üzemmód feltétele: csak akkor váltson, ha már a tartály már hideg ÉS a kimenő víz is hideg.
     if(heater_tank_temp < target_outgoing_temp && heater_outgoing_temp < target_outgoing_temp){
         // GÁZKAZÁN ÜZEMMÓD
         heater_pump = 0; // Szivattyú kikapcsol
@@ -1971,9 +1968,9 @@ void set_bypass_valve(){
 			// Gázkazán üzemmód szelepállása
 			if(gas_boiler == 1){
 				if(heater_tank_temp >= heater_incoming_temp){ // Ha a tartályban melegebb van, mint a visszatérőben
-					bypass_valve = 0; // Teljesen a fűtésrendszer felé
+					bypass_valve = 90; // 10%-ban nyitva a tartály felé
 				}else{
-					bypass_valve = 100; // Teljesen a tartály felé
+					bypass_valve = 100; // A tartály teljesen lezárva
 				}
 			}
 			
