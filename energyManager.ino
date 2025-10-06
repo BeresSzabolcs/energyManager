@@ -1798,186 +1798,170 @@ void checkBypassValveStatus() {
 }
 
 // Fűtésmenedzsment logika
-void heatManagement(){
-	float avg_outgoing_temp; // Lokális változó, nem kell globálisan deklarálni
-	if(emergency_mode == 0){ // Csak ha nincs vészüzem
-		if(heating_is == 1){ // Ha a fűtés engedélyezve van
-			//if(debug == 1) Serial.println(F("Heat management in process..."));
-			
-			// Ha az aktuális hőmérséklet a célhőmérséklet alatt van
-			if(current_temp <= target_temp + 0.2){
-				// Ha a különbség legalább 2°C
-				if(target_temp - current_temp >= 2){
-					if(debug == 1) Serial.println(F("**************************************"));
-					if(debug == 1) Serial.println(F("target_temp > current-temp + 2°C -> "));
-					if(debug == 1) Serial.println(F("Calculate maximum target_outgoing temp: "));
-					
-					// Maximális kimenő hőmérséklet beállítása
-					if(heater_tank_temp < max_outgoing_temp){
-						target_outgoing_temp = heater_tank_temp;
-						if(debug == 1) Serial.print(F("heater_tank_temp colder than max_outgoing_temp -> target_outgoing_temp == heater_tank_temp == "));
-						if(debug == 1) Serial.print(target_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}else{
-						target_outgoing_temp = max_outgoing_temp;
-						if(debug == 1) Serial.print(F("heater_tank_temp warmer than max_outgoing_temp -> target_outgoing_temp == max_outgoing_temp =="));
-						if(debug == 1) Serial.print(target_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}
-					
-					if(debug == 1) Serial.println(F("Calculate minimum target_outgoing temp: "));
-					
-					// Minimális kimenő hőmérséklet számítása külső hőmérséklet alapján
-					if(outer_temp > 0.0){
-						avg_outgoing_temp = target_temp * 2.1;
-						if(debug == 1) Serial.print(F("outer_temp > 0°C -> target_temp("));
-						if(debug == 1) Serial.print(target_temp);
-						if(debug == 1) Serial.print(F("°C) * 2 = avg_outgoing_temp = "));
-						if(debug == 1) Serial.print(avg_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}else{
-						avg_outgoing_temp = (target_temp * 2.1) - (outer_temp * 1.1);
-						if(debug == 1) Serial.print(F("outer_temp < 0°C -> target_temp("));
-						if(debug == 1) Serial.print(target_temp);
-						if(debug == 1) Serial.print(F("°C) * 2.1 + abs(outer_temp("));
-						if(debug == 1) Serial.print(outer_temp);
-						if(debug == 1) Serial.print(F(")) = avg_outgoing_temp = "));
-						if(debug == 1) Serial.print(avg_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}
-					if(target_outgoing_temp < avg_outgoing_temp){
-						target_outgoing_temp = avg_outgoing_temp;
-						if(debug == 1) Serial.print(F("if target_outgoing_temp < avg_outgoing_temp -> target_outgoing temp == avg_outgoing_temp, so "));
-					}
-					if(debug == 1) Serial.print(F("target_outgoing_temp: "));
-					if(debug == 1) Serial.print(target_outgoing_temp);
-					if(debug == 1) Serial.println(F("°C"));
-					if(debug == 1) Serial.println(F("**************************************"));
-
-				}else if(target_temp - current_temp < 2 && target_temp - current_temp >= 0.2 && heater_pump == 1){
-					// Ha a különbség 0.2 és 2°C között van, és a szivattyú megy
-					if(debug == 1) Serial.println(F("***************************************************************************"));
-					if(debug == 1) Serial.println(F("target_temp > current-temp - 2 AND ((target_temp < current_temp - 0.3) OR (heater_wood_burning_temp > heater_tank_temp + 1 && target_temp > current_temp)) -->"));
-					if(debug == 1) Serial.println(F(""));
-					if(outer_temp > 0.0){
-						target_outgoing_temp = target_temp * 2.1;
-						if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp;
-						if(debug == 1) Serial.print(F("outer_temp > 0°C -> target_temp("));
-						if(debug == 1) Serial.print(target_temp);
-						if(debug == 1) Serial.print(F("°C) * 2.1 = target_outgoing_temp = "));
-						if(debug == 1) Serial.print(target_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}else{
-						avg_outgoing_temp = (target_temp * 2.1) - (outer_temp * 1.1);
-						if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp;
-						if(debug == 1) Serial.print(F("outer_temp < 0°C -> target_temp("));
-						if(debug == 1) Serial.print(target_temp);
-						if(debug == 1) Serial.print(F("°C) * 2.1 + abs(outer_temp("));
-						if(debug == 1) Serial.print(outer_temp);
-						if(debug == 1) Serial.print(F(")) = target_outgoing_temp = "));
-						if(debug == 1) Serial.print(target_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}
-					if(debug == 1) Serial.println(F("***************************************************************************"));
-				}else if(target_temp - current_temp < 0.2 && target_temp - current_temp >= -0.2 && heater_pump == 1){
-					// Ha a hőmérséklet a cél közelében van, és a szivattyú megy (Delta T kompenzáció)
-					if(dt_exe == 0){ // Ha a Delta T még nem lett végrehajtva ebben a ciklusban
-						if(debug == 1) Serial.println(F("***********************************************************"));
-						if(debug == 1) Serial.println(F("target_temp = current-temp -> deltaT compensation active ->"));
-						
-						if(outer_temp > 0.0){ avg_outgoing_temp = target_temp * 2.1; }
-						else{ avg_outgoing_temp = (target_temp * 2.1) - (outer_temp * 1.1); }
-						
-						// Delta T alapján a kimenő hőmérséklet finomhangolása
-						if(dT > 0.2 && current_temp > target_temp){ target_outgoing_temp = target_outgoing_temp - 5; if(target_outgoing_temp < heater_incoming_temp) target_outgoing_temp = target_temp + 8; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: - 5°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < 0.2 && dT >= 0.1 && current_temp >= target_temp){ target_outgoing_temp = target_outgoing_temp - 3; if(target_outgoing_temp < heater_incoming_temp) target_outgoing_temp = target_temp + 8; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: - 3°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < 0.1 && dT >= 0.075 && current_temp >= target_temp){ target_outgoing_temp = target_outgoing_temp - 2; if(target_outgoing_temp < heater_incoming_temp) target_outgoing_temp = target_temp + 8; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: - 2°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < 0.075 && dT >= 0.05 && current_temp >= target_temp){ target_outgoing_temp = target_outgoing_temp - 1; if(target_outgoing_temp < heater_incoming_temp) target_outgoing_temp = target_temp + 8; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: - 1°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < -0.05 && dT >= -0.075 && current_temp < target_temp){ target_outgoing_temp = target_outgoing_temp + 1; if(target_outgoing_temp > avg_outgoing_temp - 5) target_outgoing_temp = avg_outgoing_temp - 4; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: + 1°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < -0.075 && dT >= -0.1 && current_temp < target_temp){ target_outgoing_temp = target_outgoing_temp + 3; if(target_outgoing_temp > avg_outgoing_temp - 5) target_outgoing_temp = avg_outgoing_temp - 4; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: + 3°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < -0.1 && dT >= -0.2 && current_temp < target_temp){ target_outgoing_temp = target_outgoing_temp + 5; if(target_outgoing_temp > avg_outgoing_temp - 5) target_outgoing_temp = avg_outgoing_temp - 4; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: + 5°C = ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else if(dT < -0.2 && current_temp < target_temp){ target_outgoing_temp = target_outgoing_temp + 8; if(target_outgoing_temp > avg_outgoing_temp - 5) target_outgoing_temp = avg_outgoing_temp - 4; if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp; if(debug == 1) Serial.print(F("target_outgoing_temp compensation: + 8°C")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						else{ Serial.println(F("Operations are not necessary")); if(debug == 1) Serial.print(F("target_outgoing_temp: ")); if(debug == 1) Serial.print(target_outgoing_temp); if(debug == 1) Serial.println(F("°C")); }
-						dt_exe = 1; // Delta T végrehajtva
-					}else{
-						if(debug == 1) Serial.println(F("*****************************************"));
-						if(debug == 1) Serial.println(F("* Waiting for new dT value.        *"));
-						if(debug == 1) Serial.println(F("*****************************************"));
-					}
-				}
-				
-				// Szivattyú és gázkazán vezérlés
-				if(heater_tank_temp < target_outgoing_temp && heater_outgoing_temp < target_outgoing_temp){
-					if(heater_pump != 0){
-						heater_pump = 0; // Fűtés szivattyú kikapcsol
-						if(debug == 1) Serial.println(F("Heater tank colder than target outgoing temp. Gas boiler mode active."));
-					}
-					if(current_temp <= target_temp){
-						if(gas_boiler != 1){
-							gas_boiler = 1; // Gázkazán bekapcsol
-							if(debug == 1) Serial.println(F("Current temp lower than target temp. Gas boiler ON"));
-						}
-					}else{
-						if(gas_boiler != 0){
-							gas_boiler = 0; // Gázkazán kikapcsol
-							if(debug == 1) Serial.println(F("Current temp higher than target temp. Gas boiler OFF"));
-						}
-					}
-				}else{
-					if(heater_pump == 0){ // Ha a szivattyú ki van kapcsolva
-						if(heater_tank_temp > 60) bypass_valve = 90;
-						if(heater_tank_temp <= 60 && heater_tank_temp > 40) bypass_valve = 80;
-						if(heater_tank_temp <= 40) bypass_valve = 60;
-						heater_pump = 1; // Fűtés szivattyú bekapcsol
-						gas_boiler = 0;	// Gázkazán kikapcsol
-						if(debug == 1) Serial.println(F("Heater tank warmer than target outgoing temp. Green power mode active. (heater_tank_temp < target_outgoing_temp - 2.5)"));		
-						if(debug == 1) Serial.print(F("Heater tank temp: "));						
-						if(debug == 1) Serial.print(heater_tank_temp);					
-						if(debug == 1) Serial.print(F("°C > Target outgoing temp: "));
-						if(debug == 1) Serial.print(target_outgoing_temp);
-						if(debug == 1) Serial.println(F("°C"));
-					}
-				}
-			}else if(current_temp > target_temp + 0.3 && current_temp < target_temp + 0.5 && heater_pump == 1){
-				// Finomhangolás, ha a hőmérséklet kicsit a cél felett van
-				if(outer_temp < 0){
-					target_outgoing_temp = target_temp + 6 - (outer_temp / 2);
-					if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp;
-				}else{
-					target_outgoing_temp = target_temp + 6;
-					if(target_outgoing_temp > max_outgoing_temp) target_outgoing_temp = max_outgoing_temp;
-				}
-				if(debug == 1) Serial.print(F("Current temp higher than "));
-				if(debug == 1) Serial.print(target_temp);
-				if(debug == 1) Serial.print(F("°C. Target_outgoing_temp compensation to: "));
-				if(debug == 1) Serial.print(target_outgoing_temp);
-				if(debug == 1) Serial.println(F("°C"));
-			}else if(current_temp >= target_temp + 0.5 && heater_pump == 1){
-				// Ha a hőmérséklet jelentősen a cél felett van, szivattyú leáll
-				if(heater_pump != 0){
-					heater_pump = 0;
-					if(debug == 1) Serial.print(F("Current temp higher, than target temp. Heater pump stopped. "));						
-					if(debug == 1) Serial.print(F("Target temp: "));
-					if(debug == 1) Serial.print(target_temp);
-					if(debug == 1) Serial.println(F("°C"));
-				}
-			}else{
-				// Általános eset, ha a hőmérséklet a cél felett van
-				if(gas_boiler == 1 && heater_tank_temp > 50){
-					gas_boiler = 0;
-					if(debug == 1) Serial.println(F("Current temp higher, than target temp and the heater tank is warm. Gas boiler OFF."));		
-				}
-				if(heater_pump == 1){
-					heater_pump = 0;
-					if(debug == 1) Serial.println(F("Current temp higher, than target temp."));						
-					if(debug == 1) Serial.print(F("Target temp: "));
-					if(debug == 1) Serial.print(target_temp);
-					if(debug == 1) Serial.println(F("°C"));
-				}
-			}
-		}			
-	}
+// 1. Fűtési görbe alapja: a cél-előremenő hőmérséklet (külső hőmérséklettel korrigálva)
+float get_avg_outgoing_temp(float t_target, float t_outer) {
+    float t_comp;
+    // t_target * 2.1 az alap. Ha t_outer negatív, az emeli a t_comp értékét.
+    if (t_outer > 0.0) {
+        t_comp = t_target * 2.1;
+    } else {
+        // (outer_temp * 1.1) negatív szám. A kivonás itt összeadásként működik.
+        t_comp = (t_target * 2.1) - (t_outer * 1.1);
+    }
+    return t_comp;
 }
+
+// 2. Delta T (dT) kompenzáció értékének számítása
+float calculate_dt_correction(float dt_value, float t_current, float t_target) {
+    // Elsőbbség a TÚLLÖVÉS MEGELŐZÉSÉNEK (aktuális hőmérséklet a célon vagy felette van)
+    if (t_current >= t_target) {
+        if (dt_value > 0.2) return -5.0; // Gyors felmelegedés -> Fagyasztás
+        if (dt_value >= 0.1) return -3.0;
+        if (dt_value >= 0.075) return -2.0;
+        if (dt_value >= 0.05) return -1.0;
+    }
+    
+    // Második prioritás a GYORSÍTÁS (aktuális hőmérséklet a cél alatt van)
+    else { // t_current < t_target
+        if (dt_value < -0.2) return 8.0; // Gyors lehűlés -> Gáz
+        if (dt_value <= -0.1) return 5.0;
+        if (dt_value <= -0.075) return 3.0;
+        if (dt_value <= -0.05) return 1.0;
+    }
+
+    return 0.0; // Nincs szükség beavatkozásra
+}
+
+// Fűtésmenedzsment logika
+void heatManagement(){
+	float avg_outgoing_temp;
+    // Az előző ciklus target_outgoing_temp értékével inicializáljuk a lokális változót.
+	float new_target_outgoing_temp = target_outgoing_temp; 
+
+    // 1. ELŐKÉSZÍTÉS ÉS GYORS KILÉPÉS
+    // Ha vészüzem van, vagy ha a fűtés nincs engedélyezve, kilépés.
+	if(emergency_mode != 0 || heating_is != 1){ 
+		return;
+	}
+
+    // Fűtési görbe alapjának kiszámítása
+    avg_outgoing_temp = get_avg_outgoing_temp(target_temp, outer_temp);
+	
+	// 2. SZENZOR ÉRTÉKEK ALAPJÁN TÖRTÉNŐ HŐMÉRSÉKLETI CÉL BEÁLLÍTÁSA
+    
+    // 2A) Túlfűtés Elleni Védelem (Hűtés / Fűtés Leállítása)
+	if(current_temp >= target_temp + 0.4){ 
+        if(heater_pump != 0){
+            heater_pump = 0; // Szivattyú azonnal leáll
+            if(debug == 1) Serial.println(F("Túlfűtés >= 0.4°C. Szivattyú leállítva."));
+        }
+        // Gázkazán leállítás, ha a puffer meleg (vagy már elérte a célt)
+        if(gas_boiler == 1 && heater_tank_temp > 50){ 
+            gas_boiler = 0;
+            if(debug == 1) Serial.println(F("Túlfűtés. Gázkazán leállítva."));
+        }
+        return; // Nincs szükség a további logikára
+	}
+
+    // 2B) Finomhangolás (Enyhe Túllövés: 0.2°C < Hőm. < 0.5°C)
+    else if(current_temp > target_temp + 0.2){
+        float base_temp = target_temp + 6.0;
+        // Külső hőmérséklet kompenzáció - ha hideg, csökkentjük a korrekció mértékét
+        if(outer_temp < 0.0) base_temp -= (outer_temp / 2.0); 
+
+        new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
+        if(debug == 1) Serial.println(F("Enyhe túllövés. Cél-előremenő csökkentve."));
+    }
+
+    // 2C) Aktív Fűtés (current_temp <= target_temp + 0.2)
+    else { 
+        float temp_diff = target_temp - current_temp;
+
+        // C1: Nagy Hiány (temp_diff >= 2°C) - Agresszív fűtés
+        if(temp_diff >= 2.0){
+            new_target_outgoing_temp = min(heater_tank_temp, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket. 
+            new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
+            if(debug == 1) Serial.println(F("Nagy hőmérséklet hiány. Agresszív fűtési görbe."));
+        }
+        
+        // C2: Közepes Hiány (0.2°C <= temp_diff < 2°C)
+        else if(temp_diff >= 0.2){
+             // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
+            new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
+            if(debug == 1) Serial.println(F("Közepes hiány. Fűtési görbe a cél."));
+        }
+        
+        // C3: Célhőmérséklet közelében (Delta T Kompenzáció: -0.2°C <= temp_diff < 0.2°C)
+        else if(temp_diff >= -0.2 && heater_pump == 1){ 
+            if(dt_exe == 0){ // Ha a negyedórás frissítés még nem futott le
+                float correction = calculate_dt_correction(dT, current_temp, target_temp);
+
+                if(correction != 0.0){
+                    new_target_outgoing_temp += correction;
+                    
+                    // Védelmi korlátok az eredeti kód szerint (megtartva a hiszterézis logikát)
+                    if(correction < 0){ // Hűtés (túllövés megelőzés)
+                        if(new_target_outgoing_temp < heater_incoming_temp) new_target_outgoing_temp = target_temp + 8;
+                    } else { // Fűtés (gyorsítás)
+                        if(new_target_outgoing_temp > avg_outgoing_temp - 5) new_target_outgoing_temp = avg_outgoing_temp - 4;
+                    }
+                    new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
+
+                    if(debug == 1){
+                         Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
+                    }
+                } else if(debug == 1) {
+                    Serial.println(F("Delta T: Nincs műveletre szükség."));
+                }
+                dt_exe = 1; // Delta T végrehajtva
+            } else if(debug == 1) {
+                Serial.println(F("Várakozás új dT értékre."));
+            }
+        }
+    }
+    
+    // A cél-előremenő hőmérséklet beállítása
+    target_outgoing_temp = new_target_outgoing_temp;
+
+    // 3. HŐFORRÁS VEZÉRLÉS (A hiszterézis logikával)
+    
+    // A Gázkazán Üzemmód feltétele: csak akkor váltson, ha már a tartály is hideg ÉS a kimenő víz is hideg.
+    if(heater_tank_temp < target_outgoing_temp && heater_outgoing_temp < target_outgoing_temp){
+        // GÁZKAZÁN ÜZEMMÓD
+        heater_pump = 0; // Szivattyú kikapcsol
+        if(current_temp <= target_temp){
+            if(gas_boiler != 1){
+                gas_boiler = 1; // Gázkazán bekapcsol
+                if(debug == 1) Serial.println(F("Gázkazán Üzem: Tartály és kimenő víz hideg. Gázkazán BE."));
+            }
+        }else{
+            if(gas_boiler != 0){
+                gas_boiler = 0; // Gázkazán kikapcsol
+                if(debug == 1) Serial.println(F("Gázkazán Üzem: Cél elérve. Gázkazán KI."));
+            }
+        }
+    }else{
+        // ZÖLD ÜZEMMÓD (Fő tartály/Puffer meleg)
+        if(heater_pump == 0){ // Ha a szivattyú ki volt kapcsolva, most visszakapcsolunk
+            
+            // Keverőszelep beállítása a tartály hőmérséklete alapján
+            if(heater_tank_temp > 60) bypass_valve = 90;
+            else if(heater_tank_temp > 40) bypass_valve = 80;
+            else bypass_valve = 60;
+            
+            heater_pump = 1; // Fűtés szivattyú bekapcsol
+            gas_boiler = 0;	// Gázkazán kikapcsol
+            if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE. Gázkazán KI."));		
+            if(debug == 1) {
+                Serial.print(F("Tartály hőm: ")); Serial.print(heater_tank_temp); 						
+                Serial.print(F("°C > Cél előremenő: ")); Serial.print(target_outgoing_temp); Serial.println(F("°C"));
+            }
+        }
+        // Ha a szivattyú már ment (heater_pump == 1), egyszerűen hagyjuk futni a zöld üzemmódot.
+    }
+}
+
+
 
 // Bypass szelep vezérlési logika
 void set_bypass_valve(){
@@ -1987,9 +1971,9 @@ void set_bypass_valve(){
 			// Gázkazán üzemmód szelepállása
 			if(gas_boiler == 1){
 				if(heater_tank_temp >= heater_incoming_temp){ // Ha a tartályban melegebb van, mint a visszatérőben
-					bypass_valve = 100; // Teljesen a fűtésrendszer felé
+					bypass_valve = 0; // Teljesen a fűtésrendszer felé
 				}else{
-					bypass_valve = 0; // Teljesen a tartály felé
+					bypass_valve = 100; // Teljesen a tartály felé
 				}
 			}
 			
