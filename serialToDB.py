@@ -6,12 +6,18 @@ import os
 from datetime import datetime
 import sys
 import re
+from serial.tools import list_ports # Hozzáadva az automatikus portkereséshez
+from copy import copy # copy importálása az esetleges jövőbeli mély másolási igényekhez
 
 # --- KONSTANSOK ÉS ALAPBEÁLLÍTÁSOK ---
-# Alapértelmezett soros port, ha nincs parancssori argumentum
-DEFAULT_PORT = 'COM3'
-commandLinePort = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PORT
-print(f"\nKiválasztott port: {commandLinePort}\n")
+
+# A keresendő hardver azonosítók listája (VID, PID)
+# Lefedjük vele az eredeti és a leggyakoribb Arduino Mega klónokat is.
+KERESETT_AZONOSITOK = [
+    (0x2341, 0x0042), # Eredeti Arduino Mega
+    (0x1A86, 0x7523), # CH340/CH341 (Kínai klón)
+    (0x0403, 0x6001)  # FTDI (Régebbi eredeti vagy klón)
+]
 
 # Adatbázis kapcsolati adatok
 DB_CONFIG = {
@@ -80,16 +86,29 @@ BG_WHITE = "\033[47m"
 # Időbeállítások másodpercben
 MAX_DELAY_SECONDS = 15
 RECORD_INTERVAL_SECONDS = 600
+RETRY_DELAY_SECONDS = 5 # Az új, 5 másodperces várakozás
 
 # Globális változók inicializálása
 ser = None
 mydb = None
 last_update_time = int(time.time())
 last_record_time = int(time.time())
-# ÚJ: A legutóbb fogadott teljes állapot tárolására szolgáló szótár
 last_known_status = {}
 
 # --- FÜGGVÉNYEK ---
+
+def find_arduino_mega_port(azonosito_lista):
+    """
+    Megkeresi a csatlakoztatott Arduino Mega eszközt (vagy klónt) a VID/PID alapján.
+    Visszatér a port nevével ('COMX' vagy '/dev/tty...'), vagy None-nal.
+    """
+    ports = list_ports.comports()
+    for port in ports:
+        for vid, pid in azonosito_lista:
+            if port.vid == vid and port.pid == pid:
+                return port.device 
+                
+    return None
 
 def get_formatted_float(value, default_value='N/A', format_specifier='<6.2f'):
     """
@@ -113,7 +132,8 @@ def get_db_connection():
         return None
 
 def get_serial_connection(port):
-    print("Port nyitása folyamatban ...")
+    # Eredeti 'get_serial_connection' módosítva a port paraméter fogadására
+    print(f"Port nyitása folyamatban a(z) {port} porton...")
     try:
         s = serial.Serial(
             port=port,
@@ -128,15 +148,14 @@ def get_serial_connection(port):
         global last_update_time
         last_update_time = int(time.time())
         s.flushInput()
-        print("Eszköz készen áll. Adatokra várunk ...\n")
+        print(f"Eszköz készen áll. Adatokra várunk a(z) {port} porton.\n")
         return s
     except serial.SerialException as e:
-        print(f"Soros port hiba: {e}. Ellenőrizd a portot vagy az eszköz csatlakozását.")
-        time.sleep(5)
+        # A várakozási logikát áttettük a main_loop-ba, itt csak kiírjuk a hibát
+        print(f"Soros port hiba a(z) {port} porton: {e}. Ellenőrizd a portot vagy az eszköz csatlakozását.")
         return None
     except Exception as e:
         print(f"Ismeretlen hiba a soros port nyitása során: {e}")
-        time.sleep(5)
         return None
 
 def fetch_commands_from_db(cursor):
@@ -200,20 +219,10 @@ def log_status_to_db(cursor, db_conn, status_data):
 
 def log_raw_data_to_file_and_db(cursor, db_conn, raw_data):
     now = datetime.now()
-    date = now.strftime("%Y-%m-%d")
-    date_and_time = now.strftime("%Y-%m-%d %H:%M:%S")
+    # date = now.strftime("%Y-%m-%d") # commented out unused variable
+    # date_and_time = now.strftime("%Y-%m-%d %H:%M:%S") # commented out unused variable
     
-    """
-    try:
-        os.makedirs("debugs", exist_ok=True)
-        file_path = f"debugs/debug-{date}.txt"
-        with open(file_path, "a", encoding='utf-8') as f:
-            f.write(f"{date_and_time}: {raw_data}\n")
-    except IOError as e:
-        print(f"Hiba a debug fájlba íráskor ({file_path}): {e}")
-    except Exception as e:
-        print(f"Ismeretlen hiba a debug fájlba íráskor: {e}")
-    """
+    # Eredeti fájl logolás kommentben maradt, ahogy az eredeti kódban volt
     
     try:
         sql = "INSERT INTO logs (id, datetime, log) VALUES (0, NOW(), %s)"
@@ -342,6 +351,8 @@ def run_data_processing_session(ser_conn, db_conn):
         current_unix_time = int(time.time())
         if last_update_time + MAX_DELAY_SECONDS < current_unix_time:
             print("\nAdatfolyam időtúllépés. Újrapróbálkozás...\n")
+            # A SerialException dobása megszakítja a munkamenetet, 
+            # ami visszadob a fő ciklusba, ahol újrapróbálkozunk.
             raise serial.SerialException("Adatfolyam időtúllépés, újrapróbálkozás.")
 
         try:
@@ -425,29 +436,46 @@ def main_loop():
     try:
         while True:
             try:
+                # 1. Adatbázis kapcsolódás kezelése
                 if mydb is None or not mydb.is_connected():
                     mydb = get_db_connection()
                     if mydb is None:
-                        print("Adatbázis kapcsolódás sikertelen, újrapróbálkozás 5 másodperc múlva...")
-                        time.sleep(5)
+                        print(f"Adatbázis kapcsolódás sikertelen, újrapróbálkozás {RETRY_DELAY_SECONDS} másodperc múlva...")
+                        time.sleep(RETRY_DELAY_SECONDS)
                         continue
 
+                # 2. Soros port keresése és csatlakozás kezelése
                 if ser is None or not ser.is_open:
-                    ser = get_serial_connection(commandLinePort)
-                    if ser is None:
-                        print("Soros port kapcsolódás sikertelen, újrapróbálkozás 5 másodperc múlva...")
-                        time.sleep(5)
+                    port_name = find_arduino_mega_port(KERESETT_AZONOSITOK)
+
+                    if port_name is None:
+                        print(f"Soros port kapcsolódás sikertelen: Arduino Mega eszköz nem található. Újrapróbálkozás {RETRY_DELAY_SECONDS} másodperc múlva...")
+                        time.sleep(RETRY_DELAY_SECONDS)
                         continue
+                    
+                    # Ha a portot megtaláltuk, megpróbálunk csatlakozni hozzá
+                    ser = get_serial_connection(port_name) 
+                    
+                    if ser is None:
+                        # Ha a csatlakozás sikertelen (pl. engedélyezési hiba), 
+                        # a get_serial_connection már kiírta a hibát, itt csak várunk és újrakezdjük.
+                        print(f"Kapcsolódás a(z) {port_name} porthoz sikertelen, újrapróbálkozás {RETRY_DELAY_SECONDS} másodperc múlva...")
+                        time.sleep(RETRY_DELAY_SECONDS)
+                        continue
+                        
                 
+                # 3. Adatfeldolgozási munkamenet indítása
                 print("Kapcsolatok létrejöttek. Adatfeldolgozási munkamenet indítása...")
                 run_data_processing_session(ser, mydb)
 
             except serial.SerialException as e:
+                # Soros port hiba (pl. időtúllépés, vagy kihúzták az eszközt)
                 print(f"\nSoros port hiba a fő ciklusban: {e}. Kapcsolat megszakadt, újrapróbálkozás...\n")
                 if mydb and mydb.is_connected():
                     try:
                         mycursor = mydb.cursor()
-                        log_raw_data_to_file_and_db(mycursor, mydb, error_message)
+                        # Logoljuk a hibát az adatbázisba
+                        log_raw_data_to_file_and_db(mycursor, mydb, f"Soros port hiba a fő ciklusban: {e}")
                         mycursor.close()
                     except Exception as log_e:
                         print(f"Hiba a logolás során a soros port hibánál: {log_e}")
@@ -457,8 +485,9 @@ def main_loop():
                     except Exception as close_e:
                         print(f"Hiba a soros port zárásakor: {close_e}")
                 ser = None
-                time.sleep(2)
+                time.sleep(RETRY_DELAY_SECONDS) # Várakozás újrapróbálkozás előtt
             except mysql.connector.Error as e:
+                # Adatbázis hiba
                 print(f"\nAdatbázis hiba a fő ciklusban: {e}. Kapcsolat megszakadt, újrapróbálkozás...\n")
                 if mydb:
                     try:
@@ -466,10 +495,10 @@ def main_loop():
                     except Exception as close_e:
                         print(f"Hiba az adatbázis kapcsolat zárásakor: {close_e}")
                 mydb = None
-                time.sleep(2)
+                time.sleep(RETRY_DELAY_SECONDS) # Várakozás újrapróbálkozás előtt
             except Exception as e:
                 print(f"\nNem várt hiba történt a fő ciklusban: {e}. Folytatás...\n")
-                time.sleep(1)
+                time.sleep(RETRY_DELAY_SECONDS)
             except KeyboardInterrupt:
                 print("\nProgram leállítása felhasználói kérésre (Ctrl+C). Erőforrások felszabadítása...\n")
                 break
@@ -481,7 +510,7 @@ def main_loop():
                 print("Soros port sikeresen lezárva.")
             except Exception as e:
                 print(f"Hiba a soros port zárásakor a leállás során: {e}")
-        
+                
         if mydb and mydb.is_connected():
             try:
                 mydb.close()
