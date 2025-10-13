@@ -935,12 +935,14 @@ void loop(){
 			Serial.print(F(" - last_temp: ")); Serial.print(last_temp);
 			Serial.print(F(" = dT ")); Serial.println(dT, 3);
 			*/
+			/*
 			if(heating_is == 1){
 				if(debug == 1){
 					Serial.print(F("Heat management is active. dT: ")); 
 					Serial.println(dT, 3);
 				}
 			}
+			*/
 			
 		}
 		last_temp = current_temp;
@@ -1852,8 +1854,8 @@ void heatManagement(){
             heater_pump = 0; // Szivattyú azonnal leáll
             if(debug == 1) Serial.println(F("Túlfűtés >= 0.4°C. Szivattyú leállítva."));
         }
-        // Gázkazán leállítás, ha a puffer meleg (vagy már elérte a célt)
-        if(gas_boiler == 1 && heater_tank_temp > 50){ 
+        // Gázkazán leállítás, mert a célhőmérséklet alacsonyabb, mint az aktuális hőmérséklet)
+        if(gas_boiler == 1){ 
             gas_boiler = 0;
             if(debug == 1) Serial.println(F("Túlfűtés. Gázkazán leállítva."));
         }
@@ -1867,7 +1869,11 @@ void heatManagement(){
         if(outer_temp < 0.0) base_temp -= (outer_temp / 2.0); 
 
         new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
-        if(debug == 1) Serial.println(F("Enyhe túllövés. Cél-előremenő csökkentve."));
+		if(target_outgoing_temp != new_target_outgoing_temp){
+			if(debug == 1) Serial.print(F("Enyhe túllövés. Cél-előremenő csökkentve. Cél kimenő hőmérséklet: "));
+			if(debug == 1) Serial.print(new_target_outgoing_temp);
+			if(debug == 1) Serial.println(F("°C"));
+		}
     }
 
     // 2C) Aktív Fűtés (current_temp <= target_temp + 0.2)
@@ -1878,14 +1884,22 @@ void heatManagement(){
         if(temp_diff >= 2.0){
             new_target_outgoing_temp = min(heater_tank_temp, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket. 
             new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
-            if(debug == 1) Serial.println(F("Nagy hőmérséklet hiány. Agresszív fűtési görbe."));
+			if(target_outgoing_temp != new_target_outgoing_temp){
+				if(debug == 1) Serial.print(F("Nagy hőmérséklet hiány. Agresszív fűtési meredekség. Cél kimenő hőmérséklet: "));
+				if(debug == 1) Serial.print(new_target_outgoing_temp);
+				if(debug == 1) Serial.println(F(" °C"));
+			}
         }
         
         // C2: Közepes Hiány (0.2°C <= temp_diff < 2°C)
         else if(temp_diff >= 0.2){
              // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
             new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
-            if(debug == 1) Serial.println(F("Közepes hiány. Fűtési görbe a cél."));
+			if(target_outgoing_temp != new_target_outgoing_temp){
+				if(debug == 1) Serial.print(F("Közepes hiány. Mérsékelt fűtési meredekség. Cél kimenő hőmérséklet: "));
+				if(debug == 1) Serial.print(new_target_outgoing_temp);
+				if(debug == 1) Serial.println(F(" °C"));
+			}
         }
         
         // C3: Célhőmérséklet közelében (Delta T Kompenzáció: -0.2°C <= temp_diff < 0.2°C)
@@ -1908,7 +1922,7 @@ void heatManagement(){
                          Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
                     }
                 } else if(debug == 1) {
-                    Serial.println(F("Delta T: Nincs műveletre szükség."));
+                    //Serial.println(F("Delta T: Nincs műveletre szükség."));
                 }
                 dt_exe = 1; // Delta T végrehajtva
             } else if(debug == 1) {
