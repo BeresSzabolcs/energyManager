@@ -360,8 +360,9 @@ const unsigned long DELAY_2_HOURS = 7200000;
 
 // Változók a szivattyú letapadásgátlóhoz
 unsigned long last_heater_pump_off = 0;
+unsigned long anti_adhesion_start_time = 0;
 int anti_adhesion_process = 0;
-const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24 * 60 * 60 * 1000UL; // 1 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
+const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24UL * 60 * 60 * 1000; // 1 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
 
 
 float max_tank_temp = 90;
@@ -2079,7 +2080,7 @@ void antiAdhesion() {
                     heater_pump = 1;
 
                     // Mentse az időpontot, amikor elindult a folyamat.
-                    last_heater_pump_off = millis();
+                    anti_adhesion_start_time = millis();
                 }
             }
         }
@@ -2087,7 +2088,7 @@ void antiAdhesion() {
         // Ha a pumpa fut a karbantartás miatt, ellenőrizzük, hogy eltelt-e a futási idő.
         else if (anti_adhesion_process == 1) {
             // Ha eltelt a futási idő
-            if (millis() - last_heater_pump_off >= DELAY_10_SECONDS) {
+            if (millis() - anti_adhesion_start_time >= DELAY_10_SECONDS) {
 
                 // Állítsuk vissza az állapotot "inaktív" módra.
                 anti_adhesion_process = 0;
