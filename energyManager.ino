@@ -798,14 +798,14 @@ void loop(){
 	// Bypass szelep vezérlés (PWM)
 	if(bypass_valve != last_bypass_valve_position){
 		BYPASS.rotate(bypass_valve); // Hívja a SiemensValve osztály rotate() metódusát
-		Serial.print(F("Bypass valve position: ")); Serial.print(bypass_valve); Serial.println(F("%"));
+		//Serial.print(F("Bypass valve position: ")); Serial.print(bypass_valve); Serial.println(F("%"));
 		last_bypass_valve_position = bypass_valve;
 	}
 	
 	// Kollektor szelep vezérlés (PWM)
 	if(collector_valve != last_collector_valve_position){
 		COLLECTOR.rotate(collector_valve); // Hívja a SiemensValve osztály rotate() metódusát
-		Serial.print(F("Collector valve position: ")); Serial.print(collector_valve); Serial.println(F("%"));
+		//Serial.print(F("Collector valve position: ")); Serial.print(collector_valve); Serial.println(F("%"));
 		last_collector_valve_position = collector_valve;
 	}
 	
@@ -1903,33 +1903,68 @@ void heatManagement(){
 			}
         }
         
-        // C3: Célhőmérséklet közelében (Delta T Kompenzáció: -0.2°C <= temp_diff < 0.2°C)
-        else if(temp_diff >= -0.2 && heater_pump == 1){ 
-            if(dt_exe == 0){ // Ha a negyedórás frissítés még nem futott le
-                float correction = calculate_dt_correction(dT, current_temp, target_temp);
+        // C3: Célhőmérséklet közelében (-0.2°C <= temp_diff < 0.2°C)
+		else if(temp_diff >= -0.2 && heater_pump == 1){ 
+			if(dt_exe == 0){
+				
+				float correction = 0.0;
+				
+				// Helyreállítjuk az avg_outgoing_temp értékét a limitáláshoz, ha a globális scope-ban nincs:
+				// if(outer_temp > 0.0) avg_outgoing_temp = target_temp * 2.1;
+				// else avg_outgoing_temp = (target_temp * 2.1) - (outer_temp * 1.1);
 
-                if(correction != 0.0){
-                    new_target_outgoing_temp += correction;
-                    
-                    // Védelmi korlátok az eredeti kód szerint (megtartva a hiszterézis logikát)
-                    if(correction < 0){ // Hűtés (túllövés megelőzés)
-                        if(new_target_outgoing_temp < heater_incoming_temp) new_target_outgoing_temp = target_temp + 8;
-                    } else { // Fűtés (gyorsítás)
-                        if(new_target_outgoing_temp > avg_outgoing_temp - 5) new_target_outgoing_temp = avg_outgoing_temp - 4;
-                    }
-                    new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
+				// ----------- HŰTÉSI LOGIKÁK (target_outgoing_temp csökkentése) -----------
+				// current_temp >= target_temp (Túllövés megelőzés)
+				if(dT > 0.2 && current_temp >= target_temp){
+					correction = -5.0;
+				} else if(dT < 0.2 && dT >= 0.1 && current_temp >= target_temp){
+					correction = -3.0;
+				} else if(dT < 0.1 && dT >= 0.075 && current_temp >= target_temp){
+					correction = -2.0;
+				} else if(dT < 0.075 && dT >= 0.05 && current_temp >= target_temp){
+					correction = -1.0;
+				}
 
-                    if(debug == 1){
-                         Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
-                    }
-                } else if(debug == 1) {
-                    //Serial.println(F("Delta T: Nincs műveletre szükség."));
-                }
-                dt_exe = 1; // Delta T végrehajtva
-            } else if(debug == 1) {
-                //Serial.println(F("Várakozás új dT értékre."));
-            }
-        }
+				// ----------- FŰTÉSI LOGIKÁK (target_outgoing_temp emelése) -----------
+				// current_temp < target_temp (Gyorsítás)
+				else if(dT < -0.05 && dT >= -0.075 && current_temp < target_temp){
+					correction = 1.0;
+				} else if(dT < -0.075 && dT >= -0.1 && current_temp < target_temp){
+					correction = 3.0;
+				} else if(dT < -0.1 && dT >= -0.2 && current_temp < target_temp){
+					correction = 5.0;
+				} else if(dT < -0.2 && current_temp < target_temp){
+					correction = 8.0; // Visszaállítva az agresszív +8.0°C lépés!
+				}
+				
+				// Csak akkor módosítunk, ha van korrekció
+				if(correction != 0.0){
+					new_target_outgoing_temp += correction;
+					
+					// ************ JAVÍTOTT KORLÁTOK ************
+					if(correction < 0){ // Hűtés
+						// Védjük a fizikai minimumtól és az avg_outgoing_temp - 5.0-tól
+						new_target_outgoing_temp = max(new_target_outgoing_temp, heater_incoming_temp + 2.0);
+						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0); 
+					} else { // Fűtés
+						// Védjük a fűtési görbe (avg_outgoing_temp) értékétől
+						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp);
+					}
+					// ********************************************
+
+					new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
+
+					if(debug == 1){
+						Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
+					}
+				} else if(debug == 1) {
+					 Serial.println(F("Delta T: Nincs műveletre szükség."));
+				}
+				dt_exe = 1; 
+			} else if(debug == 1) {
+				//Serial.println(F("Várakozás új dT értékre."));
+			}
+		}
     }
     
     // A cél-előremenő hőmérséklet beállítása
