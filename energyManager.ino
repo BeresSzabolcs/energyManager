@@ -1943,9 +1943,10 @@ void heatManagement(){
 					
 					// ************ JAVÍTOTT KORLÁTOK ************
 					if(correction < 0){ // Hűtés
-						// Védjük a fizikai minimumtól és az avg_outgoing_temp - 5.0-tól
-						new_target_outgoing_temp = max(new_target_outgoing_temp, heater_incoming_temp + 2.0);
-						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0); 
+						// Védjük a fizikai minimumtól
+						//new_target_outgoing_temp = max(new_target_outgoing_temp, heater_incoming_temp + 2.0);
+						// A kimenő hőmérséklet nem lehet magasabb, mint az avg_outgoing_temp - 5°
+						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0);						
 					} else { // Fűtés
 						// Védjük a fűtési görbe (avg_outgoing_temp) értékétől
 						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp);
@@ -1958,7 +1959,7 @@ void heatManagement(){
 						Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
 					}
 				} else if(debug == 1) {
-					 Serial.println(F("Delta T: Nincs műveletre szükség."));
+					 //Serial.println(F("Delta T: Nincs műveletre szükség."));
 				}
 				dt_exe = 1; 
 			} else if(debug == 1) {
