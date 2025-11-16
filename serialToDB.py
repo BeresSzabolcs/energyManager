@@ -8,6 +8,8 @@ import sys
 import re
 from serial.tools import list_ports # Hozzáadva az automatikus portkereséshez
 from copy import copy # copy importálása az esetleges jövőbeli mély másolási igényekhez
+import subprocess
+import platform
 
 # --- KONSTANSOK ÉS ALAPBEÁLLÍTÁSOK ---
 
@@ -22,8 +24,8 @@ KERESETT_AZONOSITOK = [
 # Adatbázis kapcsolati adatok
 DB_CONFIG = {
     "host": "localhost",
-    "user": "root",
-    "password": "",
+    "user": "energymanager",
+    "password": "821012",
     "database": "energy-manager"
 }
 
@@ -94,8 +96,67 @@ mydb = None
 last_update_time = int(time.time())
 last_record_time = int(time.time())
 last_known_status = {}
+IDŐZÍTÉS_INAKTIV_PERC = 15
+TARGET_DISPLAY = ":0"
+keep_screen_is = 0
 
 # --- FÜGGVÉNYEK ---
+
+def __run_xset(parancs: list):
+    """
+    Közvetlenül futtatja az xset parancsot Linux alatt,
+    stdout/stderr elnyelésével és a hibák figyelmen kívül hagyásával.
+    """
+    if platform.system() != "Linux":
+        return
+
+    # A hibatűrő megoldás a subprocess és a try-except ötvözésével
+    try:
+        subprocess.run(
+            parancs,
+            check=False, # Ez a kulcs! Nem dob kivételt, ha a parancs hibakóddal tér vissza (pl. -dpms hiba)
+            env=dict(os.environ, DISPLAY=TARGET_DISPLAY, XAUTHORITY="/home/energymanager/.Xauthority"), # Átadjuk a DISPLAY-t
+            stdout=subprocess.PIPE, # Elnyeljük a standard kimenetet
+            stderr=subprocess.PIPE  # Elnyeljük a hibakimenetet
+        )
+    except Exception:
+        # Minden más váratlan hibát (pl. subprocess indítási hiba) is elnyelünk.
+        pass
+
+
+def screen_on():
+    global keep_screen_is
+    """ Beállítja a monitort "soha ne aludjon el" módra (0 másodperc). """
+    
+    if keep_screen_is == 0:
+        # 1. Képernyővédő és Elsötétítés tiltása
+        __run_xset(["xset", "s", "0", "0"])
+        
+        # 2. DPMS tiltása
+        __run_xset(["xset", "-dpms"])
+        
+        keep_screen_is = 1
+    
+
+
+def delayed_screen():
+    global keep_screen_is
+    """ Visszaállítja a monitort az inaktív időzítésre (pl. 15 perc). """
+    
+    if keep_screen_is == 1:
+        seconds = str(IDŐZÍTÉS_INAKTIV_PERC * 60)
+        
+        # 1. Képernyővédő és Elsötétítés időzítése
+        __run_xset(["xset", "s", seconds, seconds])
+        
+        # 2. DPMS időzítése
+        # DPMS engedélyezése
+        __run_xset(["xset", "+dpms"])
+        # DPMS időzítés beállítása
+        __run_xset(["xset", "dpms", seconds, seconds, seconds])
+        
+        keep_screen_is = 0
+
 
 def find_arduino_mega_port(azonosito_lista):
     """
@@ -258,6 +319,14 @@ def display_status(status):
     
     current_time = datetime.now().strftime("%H:%M:%S")
     error_message = ERROR_MESSAGES.get(status.get('system_error', 0), "Ismeretlen hiba")
+    
+    heater_pump = int(status.get("heater_pump", 0))
+    system_error = int(status.get("system_error", 0))
+    
+    if heater_pump == 1 or system_error != 0:
+        screen_on()
+    else:
+        delayed_screen()
 
     # ---
     ## Fűtés
