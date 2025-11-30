@@ -1868,12 +1868,12 @@ void heatManagement(){
 	}
 
     // 2B) Finomhangolás (Enyhe Túllövés: 0.2°C < Hőm. < 0.5°C)
-    else if(current_temp > target_temp + 0.2 && heater_pump == 1){
-        float base_temp = target_temp + 8.0;
+    else if(current_temp > target_temp + 0.25 && heater_pump == 1){
+        //float base_temp = target_temp + 8.0;
         // Külső hőmérséklet kompenzáció - ha hideg, csökkentjük a korrekció mértékét
-        if(outer_temp < 0.0) base_temp -= (outer_temp); 
-
-        new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
+        //if(outer_temp < 0.0) base_temp -= (outer_temp); 
+		//new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
+		new_target_outgoing_temp = new_target_outgoing_temp - 4.0;
 		if(target_outgoing_temp != new_target_outgoing_temp){
 			if(debug == 1) Serial.print(F("Enyhe túllövés. Cél-előremenő csökkentve. Cél kimenő hőmérséklet: "));
 			if(debug == 1) Serial.print(new_target_outgoing_temp);
