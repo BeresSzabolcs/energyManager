@@ -1885,8 +1885,8 @@ void heatManagement(){
     else { 
         float temp_diff = target_temp - current_temp;
 
-        // C1: Nagy Hiány (temp_diff >= 0.5°C) - Agresszív fűtés
-        if(temp_diff >= 0.5 && heater_pump == 1){
+        // C1: Nagy Hiány (temp_diff >= 0.3°C) - Agresszív fűtés
+        if(temp_diff >= 0.3 && heater_pump == 1){
             new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 			new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
             //new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
