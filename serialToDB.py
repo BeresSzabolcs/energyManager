@@ -102,42 +102,84 @@ keep_screen_is = 0
 
 # --- FÜGGVÉNYEK ---
 
-def __run_xset(parancs: list):
+# A korábbi __run_xset függvényt ez váltja fel:
+def _run_os_command(command_list: list, os_name: str, target_time: str = None):
     """
-    Közvetlenül futtatja az xset parancsot Linux alatt,
-    stdout/stderr elnyelésével és a hibák figyelmen kívül hagyásával.
+    Futtatja a megadott parancsot Linux (xset) vagy Windows (powercfg) alatt.
+    Garantálja, hogy nem dob kivételt, így a szkript nem áll le.
     """
-    if platform.system() != "Linux":
-        return
+    
+    # LINUX (xset) ESET
+    if os_name == "Linux":
+        # A környezeti változókat csak Linux alatt adjuk át
+        env_vars = dict(os.environ, DISPLAY=TARGET_DISPLAY, XAUTHORITY="/home/energymanager/.Xauthority")
+        try:
+            # check=False: NEM dob kivételt, ha a parancs hibakóddal tér vissza.
+            subprocess.run(
+                command_list,
+                check=False, 
+                env=env_vars,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+            # print(f"Linux parancs OK: {' '.join(command_list)}") # Hibakereséshez
+        except Exception as e:
+            # Bármilyen alacsony szintű hiba (pl. subprocess indítási hiba) esetén is folytatja.
+            # print(f"Linux képernyő-vezérlési hiba: {e}") # Hibakereséshez
+            pass 
 
-    # A hibatűrő megoldás a subprocess és a try-except ötvözésével
-    try:
-        subprocess.run(
-            parancs,
-            check=False, # Ez a kulcs! Nem dob kivételt, ha a parancs hibakóddal tér vissza (pl. -dpms hiba)
-            env=dict(os.environ, DISPLAY=TARGET_DISPLAY, XAUTHORITY="/home/energymanager/.Xauthority"), # Átadjuk a DISPLAY-t
-            stdout=subprocess.PIPE, # Elnyeljük a standard kimenetet
-            stderr=subprocess.PIPE  # Elnyeljük a hibakimenetet
-        )
-    except Exception:
-        # Minden más váratlan hibát (pl. subprocess indítási hiba) is elnyelünk.
-        pass
-
+    # WINDOWS (powercfg) ESET
+    elif os_name == "Windows":
+        try:
+            # A powercfg parancs a time-ot másodpercben várja.
+            # Hálózati (AC) és Akkumulátoros (DC) módot külön állítunk.
+            # A shell=True itt szükséges a parancs feldolgozásához
+            
+            # AC (Hálózati) mód
+            subprocess.run(
+                ["powercfg", "-x", "-monitor-timeout-ac", target_time],
+                check=False, # NEM dob kivételt!
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+            # DC (Akkumulátoros) mód
+            subprocess.run(
+                ["powercfg", "-x", "-monitor-timeout-dc", target_time],
+                check=False, # NEM dob kivételt!
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+            # print(f"Windows parancs OK: monitor timeout {target_time}s") # Hibakereséshez
+        except Exception as e:
+            # Bármilyen alacsony szintű hiba esetén folytatja.
+            # print(f"Windows képernyő-vezérlési hiba: {e}") # Hibakereséshez
+            pass
 
 def screen_on():
     global keep_screen_is
     """ Beállítja a monitort "soha ne aludjon el" módra (0 másodperc). """
     
     if keep_screen_is == 0:
-        # 1. Képernyővédő és Elsötétítés tiltása
-        __run_xset(["xset", "s", "0", "0"])
+        current_os = platform.system()
         
-        # 2. DPMS tiltása
-        __run_xset(["xset", "-dpms"])
-        
+        if current_os == "Linux":
+            # 1. Képernyővédő és Elsötétítés tiltása
+            _run_os_command(["xset", "s", "0", "0"], "Linux")
+            
+            # 2. DPMS tiltása
+            _run_os_command(["xset", "-dpms"], "Linux")
+            
+        elif current_os == "Windows":
+            # WINDOWS: powercfg monitor timeout 0 (soha)
+            # A segédfüggvény két parancsot is futtat (AC és DC) 
+            # A parancs fut, a hibák nem állítják meg a szkriptet.
+            _run_os_command(None, "Windows", "0") 
+            
+        # Ha a beállítási kísérlet megtörtént, frissítjük az állapotot, 
+        # függetlenül a beállítás sikerességétől (bár ez a globális állapot)
         keep_screen_is = 1
-    
-
 
 def delayed_screen():
     global keep_screen_is
@@ -145,16 +187,24 @@ def delayed_screen():
     
     if keep_screen_is == 1:
         seconds = str(IDŐZÍTÉS_INAKTIV_PERC * 60)
-        
-        # 1. Képernyővédő és Elsötétítés időzítése
-        __run_xset(["xset", "s", seconds, seconds])
-        
-        # 2. DPMS időzítése
-        # DPMS engedélyezése
-        __run_xset(["xset", "+dpms"])
-        # DPMS időzítés beállítása
-        __run_xset(["xset", "dpms", seconds, seconds, seconds])
-        
+        current_os = platform.system()
+
+        if current_os == "Linux":
+            # 1. Képernyővédő és Elsötétítés időzítése
+            _run_os_command(["xset", "s", seconds, seconds], "Linux")
+            
+            # 2. DPMS időzítése
+            # DPMS engedélyezése
+            _run_os_command(["xset", "+dpms"], "Linux")
+            # DPMS időzítés beállítása
+            _run_os_command(["xset", "dpms", seconds, seconds, seconds], "Linux")
+            
+        elif current_os == "Windows":
+            # WINDOWS: powercfg monitor timeout <seconds>
+            # A parancs fut, a hibák nem állítják meg a szkriptet.
+            _run_os_command(None, "Windows", seconds)
+
+        # Ha a visszaállítási kísérlet megtörtént, frissítjük az állapotot
         keep_screen_is = 0
 
 
@@ -315,8 +365,16 @@ def align_text(text_with_ansi, width, align='<'):
     return text_with_ansi
     
 def display_status(status):
-    os.system('cls' if os.name == 'nt' else 'clear')
-    
+    #os.system('cls' if os.name == 'nt' else 'clear')
+    if os.name == 'nt':
+        os.system('cls')
+    else:
+        # A \033[2J ANSI escape sequence az egész képernyőt törli,
+        # a \033[H pedig a kurzort a bal felső sarokba mozgatja.
+        # Ez még akkor is működik, ha a 'clear' parancs hibaüzenetet ad.
+        sys.stdout.write('\033[H\033[2J')
+        sys.stdout.flush()
+        
     current_time = datetime.now().strftime("%H:%M:%S")
     error_message = ERROR_MESSAGES.get(status.get('system_error', 0), "Ismeretlen hiba")
     
