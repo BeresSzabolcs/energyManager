@@ -427,6 +427,10 @@ float getSlidingAverageTemperature(SensorData& sensor);
 // Itt találhatók a prototípusokhoz tartozó függvények.
 
 float getRawTemperature(int pin) {
+	if (pin == current_temp_pin) {
+        // Hagyjon időt a hosszú kábel miatti RC-tag feltöltődésére
+        delayMicroseconds(100); 
+    }
     long Vo_raw = analogRead(pin);
     float R2 = R1 * (1023.0 / (float)Vo_raw - 1.0);
     float logR2 = log(R2);
@@ -1850,10 +1854,10 @@ void heatManagement(){
 	// 2. SZENZOR ÉRTÉKEK ALAPJÁN TÖRTÉNŐ HŐMÉRSÉKLETI CÉL BEÁLLÍTÁSA
     
     // 2A) Túlfűtés Elleni Védelem (Hűtés / Fűtés Leállítása)
-	if(current_temp >= target_temp + 0.4){ 
+	if(current_temp >= target_temp + 0.3){ 
         if(heater_pump != 0){
             heater_pump = 0; // Szivattyú azonnal leáll
-            if(debug == 1) Serial.println(F("Túlfűtés >= 0.4°C. Szivattyú leállítva."));
+            if(debug == 1) Serial.println(F("Túlfűtés >= 0.3°C. Szivattyú leállítva."));
         }
         // Gázkazán leállítás, mert a célhőmérséklet alacsonyabb, mint az aktuális hőmérséklet)
         if(gas_boiler == 1){ 
@@ -1864,10 +1868,10 @@ void heatManagement(){
 	}
 
     // 2B) Finomhangolás (Enyhe Túllövés: 0.2°C < Hőm. < 0.5°C)
-    else if(current_temp > target_temp + 0.2){
-        float base_temp = target_temp + 6.0;
+    else if(current_temp > target_temp + 0.2 && heater_pump == 1){
+        float base_temp = target_temp + 8.0;
         // Külső hőmérséklet kompenzáció - ha hideg, csökkentjük a korrekció mértékét
-        if(outer_temp < 0.0) base_temp -= (outer_temp / 2.0); 
+        if(outer_temp < 0.0) base_temp -= (outer_temp); 
 
         new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
 		if(target_outgoing_temp != new_target_outgoing_temp){
@@ -1881,10 +1885,11 @@ void heatManagement(){
     else { 
         float temp_diff = target_temp - current_temp;
 
-        // C1: Nagy Hiány (temp_diff >= 2°C) - Agresszív fűtés
-        if(temp_diff >= 2.0){
-            new_target_outgoing_temp = min(heater_tank_temp, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket. 
-            new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
+        // C1: Nagy Hiány (temp_diff >= 0.5°C) - Agresszív fűtés
+        if(temp_diff >= 0.5 && heater_pump == 1){
+            new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
+			new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
+            //new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
 			if(target_outgoing_temp != new_target_outgoing_temp){
 				if(debug == 1) Serial.print(F("Nagy hőmérséklet hiány. Agresszív fűtési meredekség. Cél kimenő hőmérséklet: "));
 				if(debug == 1) Serial.print(new_target_outgoing_temp);
@@ -1893,7 +1898,7 @@ void heatManagement(){
         }
         
         // C2: Közepes Hiány (0.2°C <= temp_diff < 2°C)
-        else if(temp_diff >= 0.2){
+        else if(temp_diff >= 0.2 && heater_pump == 1){
              // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
             new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
 			if(target_outgoing_temp != new_target_outgoing_temp){
@@ -1915,26 +1920,38 @@ void heatManagement(){
 
 				// ----------- HŰTÉSI LOGIKÁK (target_outgoing_temp csökkentése) -----------
 				// current_temp >= target_temp (Túllövés megelőzés)
+								
 				if(dT > 0.2 && current_temp >= target_temp){
-					correction = -5.0;
-				} else if(dT < 0.2 && dT >= 0.1 && current_temp >= target_temp){
 					correction = -3.0;
-				} else if(dT < 0.1 && dT >= 0.075 && current_temp >= target_temp){
+				} else if(dT < 0.2 && dT >= 0.1 && current_temp > target_temp){
 					correction = -2.0;
-				} else if(dT < 0.075 && dT >= 0.05 && current_temp >= target_temp){
+				} else if(dT < 0.1 && dT >= 0.075 && current_temp > target_temp){
 					correction = -1.0;
+				} else if(dT < 0.075 && dT >= 0.05 && current_temp > target_temp){
+					correction = -0.5;
 				}
+				
+				if(dT > 0.2 && current_temp > target_temp + 0.1){
+					correction = -6.0;
+				} else if(dT < 0.2 && dT >= 0.1 && current_temp > target_temp + 0.1){
+					correction = -5.0;
+				} else if(dT < 0.1 && dT >= 0.075 && current_temp > target_temp + 0.1){
+					correction = -4.0;
+				} else if(dT < 0.075 && dT >= 0.05 && current_temp > target_temp + 0.1){
+					correction = -3.0;
+				}
+				
 
 				// ----------- FŰTÉSI LOGIKÁK (target_outgoing_temp emelése) -----------
 				// current_temp < target_temp (Gyorsítás)
 				else if(dT < -0.05 && dT >= -0.075 && current_temp < target_temp){
-					correction = 1.0;
+					correction = 2.0;
 				} else if(dT < -0.075 && dT >= -0.1 && current_temp < target_temp){
 					correction = 3.0;
 				} else if(dT < -0.1 && dT >= -0.2 && current_temp < target_temp){
-					correction = 5.0;
+					correction = 4.0;
 				} else if(dT < -0.2 && current_temp < target_temp){
-					correction = 8.0; // Visszaállítva az agresszív +8.0°C lépés!
+					correction = 5.0; // Visszaállítva az agresszív +8.0°C lépés!
 				}
 				
 				// Csak akkor módosítunk, ha van korrekció
@@ -1946,7 +1963,7 @@ void heatManagement(){
 						// Védjük a fizikai minimumtól
 						//new_target_outgoing_temp = max(new_target_outgoing_temp, heater_incoming_temp + 2.0);
 						// A kimenő hőmérséklet nem lehet magasabb, mint az avg_outgoing_temp - 5°
-						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0);						
+						//new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0);						
 					} else { // Fűtés
 						// Védjük a fűtési görbe (avg_outgoing_temp) értékétől
 						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp);
