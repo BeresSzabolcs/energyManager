@@ -2023,6 +2023,7 @@ void heatManagement(){
             // Fűtés szivattyú csak akkor induljon, ha a gázkazán már legalább 2 perce kikapcsolt. (Hogy ne dolgozzanak egyszerre a szivattyúk)
 			if(gas_boiler == 1){ // Először kikapcsoljuk a gázkazánt, hogy legyen friss gas_boiler_off_time értékünk.
 				gas_boiler = 0;	 // Gázkazán kikapcsol
+				gas_boiler_off_time = millis();
 				if(debug == 1) Serial.println(F("Gázkazán KI."));
 			}else{
 				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
