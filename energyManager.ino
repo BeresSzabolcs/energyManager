@@ -2023,10 +2023,11 @@ void heatManagement(){
             // Fűtés szivattyú csak akkor induljon, ha a gázkazán már legalább 2 perce kikapcsolt. (Hogy ne dolgozzanak egyszerre a szivattyúk)
 			if(gas_boiler == 1){ // Először kikapcsoljuk a gázkazánt, hogy legyen friss gas_boiler_off_time értékünk.
 				gas_boiler = 0;	 // Gázkazán kikapcsol
+				if(debug == 1) Serial.println(F("Gázkazán KI."));
 			}else{
 				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
 					heater_pump = 1; // Fűtés szivattyú bekapcsol
-					if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE. Gázkazán KI."));		
+					if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE."));		
 					if(debug == 1) {
 						Serial.print(F("Tartály hőm: ")); Serial.print(heater_tank_temp); 						
 						Serial.print(F("°C > Cél előremenő: ")); Serial.print(target_outgoing_temp); Serial.println(F("°C"));
