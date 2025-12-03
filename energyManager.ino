@@ -364,6 +364,15 @@ unsigned long anti_adhesion_start_time = 0;
 int anti_adhesion_process = 0;
 const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24UL * 60 * 60 * 1000; // 1 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
 
+//Változók a fűtési szivattyú késleltetett indításához ( Megvárni, amíg a gázkazán teljesen leáll )
+unsigned long gas_boiler_off_time;
+
+// Globális változók a PID-hez, a heatManagement hőmérsékletszabályozásához
+float Kp = 10.0; // Proporcionális tényező (maradhat 1.0)
+float Ki = 0.01; // Integráló tényező (nagyon kicsi, pl. 0.005)
+float Kd = -10.0; // Deriváló tényező (erősen csökkentve 10.0-ról 3.0-ra!)
+float integral_sum = 0.0;
+const float INTEGRAL_LIMIT = 50.0; // Limit az I-tag túlcsordulása ellen
 
 float max_tank_temp = 90;
 float min_tank_temp = 5;
@@ -820,7 +829,7 @@ void loop(){
 	if(digitalRead(gas_boiler_status_pin) == HIGH){
 		if(last_gas_boiler_status == 0){ gas_boiler = 1; heater_pump = 0; }		
 	}else{
-		if(last_gas_boiler_status == 1){ gas_boiler = 0; }		
+		if(last_gas_boiler_status == 1){ gas_boiler = 0; gas_boiler_off_time = millis();}		
 	}
 	
 	
@@ -1864,6 +1873,8 @@ void heatManagement(){
             gas_boiler = 0;
             if(debug == 1) Serial.println(F("Túlfűtés. Gázkazán leállítva."));
         }
+		// Ha messze van a célhőmérséklettől, a biztonság kedvéért resetelhetjük az integrál tagot.
+		integral_sum = 0.0;
         return; // Nincs szükség a további logikára
 	}
 
@@ -1879,6 +1890,8 @@ void heatManagement(){
 			if(debug == 1) Serial.print(new_target_outgoing_temp);
 			if(debug == 1) Serial.println(F("°C"));
 		}
+		// Ha messze van a célhőmérséklettől, a biztonság kedvéért resetelhetjük az integrál tagot.
+		integral_sum = 0.0;
     }
 
     // 2C) Aktív Fűtés (current_temp <= target_temp + 0.2)
@@ -1895,6 +1908,8 @@ void heatManagement(){
 				if(debug == 1) Serial.print(new_target_outgoing_temp);
 				if(debug == 1) Serial.println(F(" °C"));
 			}
+			// Ha messze van a célhőmérséklettől, a biztonság kedvéért resetelhetjük az integrál tagot.
+			integral_sum = 0.0;
         }
         
         // C2: Közepes Hiány (0.2°C <= temp_diff < 2°C)
@@ -1906,74 +1921,55 @@ void heatManagement(){
 				if(debug == 1) Serial.print(new_target_outgoing_temp);
 				if(debug == 1) Serial.println(F(" °C"));
 			}
+			// Ha messze van a célhőmérséklettől, a biztonság kedvéért resetelhetjük az integrál tagot.
+			integral_sum = 0.0;
         }
         
         // C3: Célhőmérséklet közelében (-0.2°C <= temp_diff < 0.2°C)
+		
+		/*
+		// Globális változók a PID-hez, a heatManagement hőmérsékletszabályozásához
+		float Kp = 3.0; // Proporcionális tényező (maradhat 1.0)
+		float Ki = 0.01; // Integráló tényező (nagyon kicsi, pl. 0.005)
+		float Kd = 10.0; // Deriváló tényező (erősen csökkentve 10.0-ról 3.0-ra!)
+		float integral_sum = 0.0;
+		const float INTEGRAL_LIMIT = 50.0; // Limit az I-tag túlcsordulása ellen
+		*/
 		else if(temp_diff >= -0.2 && heater_pump == 1){ 
 			if(dt_exe == 0){
 				
 				float correction = 0.0;
+				// 1. INTEGRÁLÁS (I-tag)
+				// Ha a rendszer nem a 0.0 +- 0.05°C tartományban van, gyűjtjük a hibát.
+				// Csak a cél közelében integrálunk, és korlátozzuk (Anti-Windup).
+				integral_sum += temp_diff;
+				// Limitálás: Megakadályozza a túlcsordulást (Windup)
+				if (integral_sum > INTEGRAL_LIMIT) integral_sum = INTEGRAL_LIMIT;
+				if (integral_sum < -INTEGRAL_LIMIT) integral_sum = -INTEGRAL_LIMIT;
 				
-				// Helyreállítjuk az avg_outgoing_temp értékét a limitáláshoz, ha a globális scope-ban nincs:
-				// if(outer_temp > 0.0) avg_outgoing_temp = target_temp * 2.1;
-				// else avg_outgoing_temp = (target_temp * 2.1) - (outer_temp * 1.1);
+					
+	
+				// 2. PID KORREKCIÓ KISZÁMÍTÁSA
+				float p_correction = Kp * temp_diff;
+				float i_correction = Ki * integral_sum;
+				float d_correction = Kd * dT;
 
-				// ----------- HŰTÉSI LOGIKÁK (target_outgoing_temp csökkentése) -----------
-				// current_temp >= target_temp (Túllövés megelőzés)
-								
-				if(dT > 0.2 && current_temp >= target_temp){
-					correction = -3.0;
-				} else if(dT < 0.2 && dT >= 0.1 && current_temp > target_temp){
-					correction = -2.0;
-				} else if(dT < 0.1 && dT >= 0.075 && current_temp > target_temp){
-					correction = -1.0;
-				} else if(dT < 0.075 && dT >= 0.05 && current_temp > target_temp){
-					correction = -0.5;
-				}
-				
-				if(dT > 0.2 && current_temp > target_temp + 0.1){
-					correction = -6.0;
-				} else if(dT < 0.2 && dT >= 0.1 && current_temp > target_temp + 0.1){
-					correction = -5.0;
-				} else if(dT < 0.1 && dT >= 0.075 && current_temp > target_temp + 0.1){
-					correction = -4.0;
-				} else if(dT < 0.075 && dT >= 0.05 && current_temp > target_temp + 0.1){
-					correction = -3.0;
-				}
-				
-
-				// ----------- FŰTÉSI LOGIKÁK (target_outgoing_temp emelése) -----------
-				// current_temp < target_temp (Gyorsítás)
-				else if(dT < -0.05 && dT >= -0.075 && current_temp < target_temp){
-					correction = 2.0;
-				} else if(dT < -0.075 && dT >= -0.1 && current_temp < target_temp){
-					correction = 3.0;
-				} else if(dT < -0.1 && dT >= -0.2 && current_temp < target_temp){
-					correction = 4.0;
-				} else if(dT < -0.2 && current_temp < target_temp){
-					correction = 5.0; // Visszaállítva az agresszív +8.0°C lépés!
-				}
+				correction = p_correction + i_correction + d_correction;
 				
 				// Csak akkor módosítunk, ha van korrekció
 				if(correction != 0.0){
 					new_target_outgoing_temp += correction;
 					
-					// ************ JAVÍTOTT KORLÁTOK ************
-					if(correction < 0){ // Hűtés
-						// Védjük a fizikai minimumtól
-						//new_target_outgoing_temp = max(new_target_outgoing_temp, heater_incoming_temp + 2.0);
-						// A kimenő hőmérséklet nem lehet magasabb, mint az avg_outgoing_temp - 5°
-						//new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp - 5.0);						
-					} else { // Fűtés
-						// Védjük a fűtési görbe (avg_outgoing_temp) értékétől
-						new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp);
-					}
-					// ********************************************
-
+					new_target_outgoing_temp = min(new_target_outgoing_temp, avg_outgoing_temp);
+					new_target_outgoing_temp = max(new_target_outgoing_temp, 28.0);
 					new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
 
+					//if(debug == 1){
+					//	Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
+					//}
 					if(debug == 1){
-						Serial.print(F("Delta T korrekció (")); Serial.print(correction); Serial.print(F("°C): ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
+						Serial.print(F("PID Korrekció (P:")); Serial.print(p_correction); Serial.print(F(" I:")); Serial.print(i_correction); Serial.print(F(" D:")); Serial.print(d_correction);
+						Serial.print(F(") Össz:")); Serial.print(correction); Serial.print(F("°C -> Cél: ")); Serial.print(new_target_outgoing_temp); Serial.println(F("°C"));
 					}
 				} else if(debug == 1) {
 					 //Serial.println(F("Delta T: Nincs műveletre szükség."));
@@ -2013,15 +2009,29 @@ void heatManagement(){
             if(heater_tank_temp > 60) bypass_valve = 90;
             else if(heater_tank_temp > 40) bypass_valve = 80;
             else bypass_valve = 60;
-            
-            heater_pump = 1; // Fűtés szivattyú bekapcsol
-            gas_boiler = 0;	// Gázkazán kikapcsol
-            if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE. Gázkazán KI."));		
-            if(debug == 1) {
-                Serial.print(F("Tartály hőm: ")); Serial.print(heater_tank_temp); 						
-                Serial.print(F("°C > Cél előremenő: ")); Serial.print(target_outgoing_temp); Serial.println(F("°C"));
-            }
-        }
+			
+            // Fűtés szivattyú csak akkor induljon, ha a gázkazán már legalább 2 perce kikapcsolt. (Hogy ne dolgozzanak egyszerre a szivattyúk)
+			if(gas_boiler == 1){ // Először kikapcsoljuk a gázkazánt, hogy legyen friss gas_boiler_off_time értékünk.
+				gas_boiler = 0;	 // Gázkazán kikapcsol
+			}else{
+				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
+					heater_pump = 1; // Fűtés szivattyú bekapcsol
+					if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE. Gázkazán KI."));		
+					if(debug == 1) {
+						Serial.print(F("Tartály hőm: ")); Serial.print(heater_tank_temp); 						
+						Serial.print(F("°C > Cél előremenő: ")); Serial.print(target_outgoing_temp); Serial.println(F("°C"));
+					}
+				}else{
+					if(debug == 1) Serial.println(F("Zöld Üzem: Várakozás a gázkazán teljes leállására, a fűtés szivattyú hamarosan indul."));
+				}
+			}
+           
+        }else{
+			if(gas_boiler == 1){
+				gas_boiler = 0;
+				if(debug == 1) Serial.println(F("Zöld Üzem: Gázkazán kényszerített leállítása, mert a fűtésszivattyú üzemel."));
+			}
+		}
         // Ha a szivattyú már ment (heater_pump == 1), egyszerűen hagyjuk futni a zöld üzemmódot.
     }
 }
