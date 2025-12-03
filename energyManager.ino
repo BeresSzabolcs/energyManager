@@ -829,7 +829,7 @@ void loop(){
 	if(digitalRead(gas_boiler_status_pin) == HIGH){
 		if(last_gas_boiler_status == 0){ gas_boiler = 1; heater_pump = 0; }		
 	}else{
-		if(last_gas_boiler_status == 1){ gas_boiler = 0; gas_boiler_off_time = millis();}		
+		if(last_gas_boiler_status == 1){ gas_boiler = 0; }		
 	}
 	
 	
@@ -839,6 +839,7 @@ void loop(){
 			digitalWrite(gas_boiler_off_pin, HIGH);
 			delay(500); // Késleltetés impulzushoz
 			digitalWrite(gas_boiler_off_pin, LOW);
+			gas_boiler_off_time = millis();
 		}else{
 			digitalWrite(gas_boiler_on_pin, HIGH);
 			delay(500); // Késleltetés impulzushoz
