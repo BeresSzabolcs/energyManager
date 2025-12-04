@@ -1901,7 +1901,7 @@ void heatManagement(){
 
         // C1: Nagy Hiány (temp_diff >= 0.3°C) - Agresszív fűtés
         if(temp_diff >= 0.3 && heater_pump == 1){
-			if(heater_tank_temp > max_outgoing_temp){
+			if(heater_tank_temp > 65){
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
 				//new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
@@ -1913,7 +1913,7 @@ void heatManagement(){
 			}else{
 				new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
 				if(target_outgoing_temp != new_target_outgoing_temp){
-					if(debug == 1) Serial.print(F("Nagy hőmérséklet hiány, de a tartály még nem elég meleg. Mérsékelt fűtési meredekség. Cél kimenő hőmérséklet: "));
+					if(debug == 1) Serial.print(F("Nagy hőmérséklet hiány, de a tartály 65°C alatt van. Mérsékelt fűtési meredekség. Cél kimenő hőmérséklet: "));
 					if(debug == 1) Serial.print(new_target_outgoing_temp);
 					if(debug == 1) Serial.println(F(" °C"));
 				}
