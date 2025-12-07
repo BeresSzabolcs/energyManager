@@ -67,7 +67,7 @@ struct EepromData {
 
 // --- SZENZOR ADATSTRUKTÚRA ---
 // Ezt a struktúrát használjuk a csúszóátlaghoz
-#define ARRAY_SIZE 50
+#define ARRAY_SIZE 55
 struct SensorData {
   int pin;
   float current_value;
@@ -368,9 +368,9 @@ const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24UL * 60 * 60 * 1000; // 1 na
 unsigned long gas_boiler_off_time;
 
 // Globális változók a PID-hez, a heatManagement hőmérsékletszabályozásához
-float Kp = 10.0; // Proporcionális tényező (maradhat 1.0)
+float Kp = 12.0; // Proporcionális tényező (maradhat 1.0)
 float Ki = 0.01; // Integráló tényező (nagyon kicsi, pl. 0.005)
-float Kd = -10.0; // Deriváló tényező (erősen csökkentve 10.0-ról 3.0-ra!)
+float Kd = -8.0; // Deriváló tényező (erősen csökkentve 10.0-ról 3.0-ra!)
 float integral_sum = 0.0;
 const float INTEGRAL_LIMIT = 50.0; // Limit az I-tag túlcsordulása ellen
 
@@ -1825,27 +1825,6 @@ float get_avg_outgoing_temp(float t_target, float t_outer) {
     return t_comp;
 }
 
-// 2. Delta T (dT) kompenzáció értékének számítása
-float calculate_dt_correction(float dt_value, float t_current, float t_target) {
-    // Elsőbbség a TÚLLÖVÉS MEGELŐZÉSÉNEK (aktuális hőmérséklet a célon vagy felette van)
-    if (t_current >= t_target) {
-        if (dt_value > 0.2) return -5.0; // Gyors felmelegedés -> Fagyasztás
-        if (dt_value >= 0.1) return -3.0;
-        if (dt_value >= 0.075) return -2.0;
-        if (dt_value >= 0.05) return -1.0;
-    }
-    
-    // Második prioritás a GYORSÍTÁS (aktuális hőmérséklet a cél alatt van)
-    else { // t_current < t_target
-        if (dt_value < -0.2) return 8.0; // Gyors lehűlés -> Gáz
-        if (dt_value <= -0.1) return 5.0;
-        if (dt_value <= -0.075) return 3.0;
-        if (dt_value <= -0.05) return 1.0;
-    }
-
-    return 0.0; // Nincs szükség beavatkozásra
-}
-
 // Fűtésmenedzsment logika
 void heatManagement(){
 	float avg_outgoing_temp;
@@ -1885,7 +1864,7 @@ void heatManagement(){
         // Külső hőmérséklet kompenzáció - ha hideg, csökkentjük a korrekció mértékét
         //if(outer_temp < 0.0) base_temp -= (outer_temp); 
 		//new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
-		new_target_outgoing_temp = new_target_outgoing_temp - 4.0;
+		new_target_outgoing_temp = new_target_outgoing_temp - 1.2;
 		if(target_outgoing_temp != new_target_outgoing_temp){
 			if(debug == 1) Serial.print(F("Enyhe túllövés. Cél-előremenő csökkentve. Cél kimenő hőmérséklet: "));
 			if(debug == 1) Serial.print(new_target_outgoing_temp);
