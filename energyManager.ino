@@ -369,7 +369,7 @@ unsigned long gas_boiler_off_time;
 
 // Globális változók a PID-hez, a heatManagement hőmérsékletszabályozásához
 float Kp = 12.0; // Proporcionális tényező (maradhat 1.0)
-float Ki = 0.01; // Integráló tényező (nagyon kicsi, pl. 0.005)
+float Ki = 0.5; // Integráló tényező (nagyon kicsi, pl. 0.005)
 float Kd = -8.0; // Deriváló tényező (erősen csökkentve 10.0-ról 3.0-ra!)
 float integral_sum = 0.0;
 const float INTEGRAL_LIMIT = 50.0; // Limit az I-tag túlcsordulása ellen
@@ -1843,7 +1843,7 @@ void heatManagement(){
 	// 2. SZENZOR ÉRTÉKEK ALAPJÁN TÖRTÉNŐ HŐMÉRSÉKLETI CÉL BEÁLLÍTÁSA
     
     // 2A) Túlfűtés Elleni Védelem (Hűtés / Fűtés Leállítása)
-	if(current_temp >= target_temp + 0.3){ 
+	if(current_temp >= target_temp + 0.35){ 
         if(heater_pump != 0){
             heater_pump = 0; // Szivattyú azonnal leáll
             if(debug == 1) Serial.println(F("Túlfűtés >= 0.3°C. Szivattyú leállítva."));
@@ -1858,13 +1858,13 @@ void heatManagement(){
         return; // Nincs szükség a további logikára
 	}
 
-    // 2B) Finomhangolás (Enyhe Túllövés: 0.2°C < Hőm. < 0.5°C)
+    // 2B) Finomhangolás (Enyhe Túllövés: 0.25°C < Hőm. < 0.5°C)
     else if(current_temp > target_temp + 0.25 && heater_pump == 1){
         //float base_temp = target_temp + 8.0;
         // Külső hőmérséklet kompenzáció - ha hideg, csökkentjük a korrekció mértékét
         //if(outer_temp < 0.0) base_temp -= (outer_temp); 
 		//new_target_outgoing_temp = min(base_temp, max_outgoing_temp);
-		new_target_outgoing_temp = new_target_outgoing_temp - 1.2;
+		new_target_outgoing_temp = new_target_outgoing_temp - 0.9;
 		if(target_outgoing_temp != new_target_outgoing_temp){
 			if(debug == 1) Serial.print(F("Enyhe túllövés. Cél-előremenő csökkentve. Cél kimenő hőmérséklet: "));
 			if(debug == 1) Serial.print(new_target_outgoing_temp);
@@ -1878,8 +1878,8 @@ void heatManagement(){
     else { 
         float temp_diff = target_temp - current_temp;
 
-        // C1: Nagy Hiány (temp_diff >= 0.3°C) - Agresszív fűtés
-        if(temp_diff >= 0.3 && heater_pump == 1){
+        // C1: Nagy Hiány (temp_diff >= 0.35°C) - Agresszív fűtés
+        if(temp_diff >= 0.35 && heater_pump == 1){
 			if(heater_tank_temp > 65){
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
@@ -1901,8 +1901,8 @@ void heatManagement(){
 			integral_sum = 0.0;
         }
         
-        // C2: Közepes Hiány (0.2°C <= temp_diff < 2°C)
-        else if(temp_diff >= 0.2 && heater_pump == 1){
+        // C2: Közepes Hiány (0.25°C <= temp_diff < 2°C)
+        else if(temp_diff >= 0.25 && heater_pump == 1){
              // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
             new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
 			if(target_outgoing_temp != new_target_outgoing_temp){
@@ -1924,7 +1924,7 @@ void heatManagement(){
 		float integral_sum = 0.0;
 		const float INTEGRAL_LIMIT = 50.0; // Limit az I-tag túlcsordulása ellen
 		*/
-		else if(temp_diff >= -0.2 && heater_pump == 1){ 
+		else if(temp_diff >= -0.25 && heater_pump == 1){ 
 			if(dt_exe == 0){
 				
 				float correction = 0.0;
