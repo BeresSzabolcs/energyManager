@@ -67,7 +67,7 @@ struct EepromData {
 
 // --- SZENZOR ADATSTRUKTÚRA ---
 // Ezt a struktúrát használjuk a csúszóátlaghoz
-#define ARRAY_SIZE 55
+#define ARRAY_SIZE 50
 struct SensorData {
   int pin;
   float current_value;
@@ -448,6 +448,8 @@ float getRawTemperature(int pin) {
     return Tc;
 }
 
+#define MAX_TEMP_DEVIATION 2.0f
+
 float getSlidingAverageTemperature(SensorData& sensor) {
     if (!sensor.is_initialized) {
         sensor.sum = 0.0f;
@@ -455,18 +457,67 @@ float getSlidingAverageTemperature(SensorData& sensor) {
             float temp_reading = getRawTemperature(sensor.pin);
             sensor.readings_array[i] = temp_reading;
             sensor.sum += temp_reading;
-            delay(10);
+            delay(1);
         }
         sensor.is_initialized = true;
         sensor.current_value = sensor.sum / ARRAY_SIZE;
     } else {
         float new_raw_value = getRawTemperature(sensor.pin);
         sensor.sum -= sensor.readings_array[0];
+		
         for (int i = 0; i < ARRAY_SIZE - 1; i++) {
             sensor.readings_array[i] = sensor.readings_array[i + 1];
+			//Serial.print(sensor.readings_array[i]);
+			//Serial.print(",");
         }
+		//Serial.println("");
         sensor.readings_array[ARRAY_SIZE - 1] = new_raw_value;
         sensor.sum += new_raw_value;
+        sensor.current_value = sensor.sum / ARRAY_SIZE;
+    }
+    return sensor.current_value;
+}
+float getSlidingAverageTemperatureForCurrentTemp(SensorData& sensor) {
+    if (!sensor.is_initialized) {
+        sensor.sum = 0.0f;
+        for (int i = 0; i < ARRAY_SIZE; i++) {
+            float temp_reading = getRawTemperature(sensor.pin);
+            sensor.readings_array[i] = temp_reading;
+            sensor.sum += temp_reading;
+            delay(1);
+        }
+        sensor.is_initialized = true;
+        sensor.current_value = sensor.sum / ARRAY_SIZE;
+    } else {
+        float new_raw_value = getRawTemperature(sensor.pin);
+		float validated_value; //új
+        
+		
+		// **ÚJ RÉSZ: Validáció a jelenlegi átlag alapján**
+        // Kiszámítjuk az eltérést (abszolút értékben): |új érték - átlag|
+        float deviation = fabsf(new_raw_value - sensor.current_value); //új
+		if (deviation > MAX_TEMP_DEVIATION) {
+            // **A mérés kiugró (outlier)! ELVETÉS.**
+            // Használjuk a tömb utolsó (régi) érvényes értékét (a legfrissebbet)
+            // az új érték helyett, hogy ne torzítsuk el az átlagot.
+            validated_value = sensor.readings_array[ARRAY_SIZE - 1]; 
+        
+            // Opcionális: Logolás, ha van rá lehetőség:
+            // Serial.println("Warning: Temperature outlier detected and rejected!");
+        } else {
+            // **A mérés érvényes.**
+            validated_value = new_raw_value;
+        }
+		
+		sensor.sum -= sensor.readings_array[0];
+        for (int i = 0; i < ARRAY_SIZE - 1; i++) {
+            sensor.readings_array[i] = sensor.readings_array[i + 1];
+			//Serial.print(sensor.readings_array[i]);
+			//Serial.print(",");
+        }
+		//Serial.println("");
+        sensor.readings_array[ARRAY_SIZE - 1] = validated_value;
+        sensor.sum += validated_value;
         sensor.current_value = sensor.sum / ARRAY_SIZE;
     }
     return sensor.current_value;
@@ -1066,7 +1117,7 @@ void getValues(){
 	
 	heater_outgoing_temp = getSlidingAverageTemperature(heater_outgoing_temp_sensor);
     heater_incoming_temp = getSlidingAverageTemperature(heater_incoming_temp_sensor);
-    current_temp = getSlidingAverageTemperature(current_temp_sensor);
+    current_temp = getSlidingAverageTemperatureForCurrentTemp(current_temp_sensor);
     heater_tank_temp = getSlidingAverageTemperature(heater_tank_temp_sensor);
     heater_wood_burning_temp = getSlidingAverageTemperature(heater_wood_burning_temp_sensor);
     hot_water_tank_temp = getSlidingAverageTemperature(hot_water_tank_temp_sensor);
