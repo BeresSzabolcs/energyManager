@@ -1868,10 +1868,10 @@ float get_avg_outgoing_temp(float t_target, float t_outer) {
     float t_comp;
     // t_target * 2.1 az alap. Ha t_outer negatív, az emeli a t_comp értékét.
     if (t_outer > 0.0) {
-        t_comp = t_target * 2.1;
+        t_comp = t_target * 2.3;
     } else {
         // (outer_temp * 1.1) negatív szám. A kivonás itt összeadásként működik.
-        t_comp = (t_target * 2.1) - (t_outer * 1.1);
+        t_comp = (t_target * 2.3) - (t_outer * 1.1);
     }
     return t_comp;
 }
@@ -2034,6 +2034,8 @@ void heatManagement(){
             if(gas_boiler != 1){
                 gas_boiler = 1; // Gázkazán bekapcsol
                 if(debug == 1) Serial.println(F("Gázkazán Üzem: Tartály és kimenő víz hideg. Gázkazán BE."));
+				bypass_valve = 100;
+				if(debug == 1) Serial.println(F("Fűtéstartály leválasztása a keringésről. Bypass szelep 100%-ra állítása."));
             }
         }else{
             if(gas_boiler != 0){
@@ -2045,16 +2047,18 @@ void heatManagement(){
         // ZÖLD ÜZEMMÓD (Fő tartály/Puffer meleg)
         if(heater_pump == 0){ // Ha a szivattyú ki volt kapcsolva, most visszakapcsolunk
             
-            // Keverőszelep beállítása a tartály hőmérséklete alapján
-            if(heater_tank_temp > 60) bypass_valve = 90;
-            else if(heater_tank_temp > 40) bypass_valve = 80;
-            else bypass_valve = 60;
+            
 			
             // Fűtés szivattyú csak akkor induljon, ha a gázkazán már legalább 2 perce kikapcsolt. (Hogy ne dolgozzanak egyszerre a szivattyúk)
 			if(gas_boiler == 1){ // Először kikapcsoljuk a gázkazánt, hogy legyen friss gas_boiler_off_time értékünk.
 				gas_boiler = 0;	 // Gázkazán kikapcsol
 				gas_boiler_off_time = millis();
 				if(debug == 1) Serial.println(F("Gázkazán KI."));
+				// Keverőszelep beállítása a tartály hőmérséklete alapján
+				if(heater_tank_temp > 60) bypass_valve = 90;
+				else if(heater_tank_temp > 40) bypass_valve = 80;
+				else bypass_valve = 60;
+				if(debug == 1) Serial.println(F("Bypass szelepállás előkészítve az induláshoz."));
 			}else{
 				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
 					heater_pump = 1; // Fűtés szivattyú bekapcsol
