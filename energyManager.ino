@@ -2034,8 +2034,6 @@ void heatManagement(){
             if(gas_boiler != 1){
                 gas_boiler = 1; // Gázkazán bekapcsol
                 if(debug == 1) Serial.println(F("Gázkazán Üzem: Tartály és kimenő víz hideg. Gázkazán BE."));
-				bypass_valve = 100;
-				if(debug == 1) Serial.println(F("Fűtéstartály leválasztása a keringésről. Bypass szelep 100%-ra állítása."));
             }
         }else{
             if(gas_boiler != 0){
@@ -2043,6 +2041,10 @@ void heatManagement(){
                 if(debug == 1) Serial.println(F("Gázkazán Üzem: Cél elérve. Gázkazán KI."));
             }
         }
+		if(bypass_valve != 100){
+			bypass_valve = 100;
+			if(debug == 1) Serial.println(F("Fűtéstartály leválasztása a keringésről. Bypass szelep 100%-ra állítása."));
+		}
     }else{
         // ZÖLD ÜZEMMÓD (Fő tartály/Puffer meleg)
         if(heater_pump == 0){ // Ha a szivattyú ki volt kapcsolva, most visszakapcsolunk
@@ -2056,11 +2058,11 @@ void heatManagement(){
 				if(debug == 1) Serial.println(F("Gázkazán KI."));
 				// Keverőszelep beállítása a tartály hőmérséklete alapján
 			}else{
-				if(millis() - gas_boiler_off_time < DELAY_1_MINUTE){
+				if(millis() - gas_boiler_off_time < DELAY_2_MINUTES){
 					if(heater_tank_temp > 60) bypass_valve = 90;
 					else if(heater_tank_temp > 40) bypass_valve = 80;
 					else bypass_valve = 60;
-					if(debug == 1) Serial.println(F("Bypass szelepállás előkészítése az induláshoz."));
+					if(debug == 1) Serial.println(F("Bypass szelepállás előkészítése a Zöld Üzem indulásához."));
 				}
 				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
 					heater_pump = 1; // Fűtés szivattyú bekapcsol
