@@ -2055,11 +2055,13 @@ void heatManagement(){
 				gas_boiler_off_time = millis();
 				if(debug == 1) Serial.println(F("Gázkazán KI."));
 				// Keverőszelep beállítása a tartály hőmérséklete alapján
-				if(heater_tank_temp > 60) bypass_valve = 90;
-				else if(heater_tank_temp > 40) bypass_valve = 80;
-				else bypass_valve = 60;
-				if(debug == 1) Serial.println(F("Bypass szelepállás előkészítve az induláshoz."));
 			}else{
+				if(millis() - gas_boiler_off_time < DELAY_1_MINUTE){
+					if(heater_tank_temp > 60) bypass_valve = 90;
+					else if(heater_tank_temp > 40) bypass_valve = 80;
+					else bypass_valve = 60;
+					if(debug == 1) Serial.println(F("Bypass szelepállás előkészítése az induláshoz."));
+				}
 				if(millis() - gas_boiler_off_time >= DELAY_2_MINUTES) {
 					heater_pump = 1; // Fűtés szivattyú bekapcsol
 					if(debug == 1) Serial.println(F("Zöld Üzem: Tartály elég meleg. Szivattyú BE."));		
