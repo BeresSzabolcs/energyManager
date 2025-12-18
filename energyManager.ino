@@ -2041,10 +2041,6 @@ void heatManagement(){
                 if(debug == 1) Serial.println(F("Gázkazán Üzem: Cél elérve. Gázkazán KI."));
             }
         }
-		if(bypass_valve != 100){
-			bypass_valve = 100;
-			if(debug == 1) Serial.println(F("Fűtéstartály leválasztása a keringésről. Bypass szelep 100%-ra állítása."));
-		}
     }else{
         // ZÖLD ÜZEMMÓD (Fő tartály/Puffer meleg)
         if(heater_pump == 0){ // Ha a szivattyú ki volt kapcsolva, most visszakapcsolunk
@@ -2095,13 +2091,8 @@ void set_bypass_valve(){
 		if(heating_is == 1){ // Ha a fűtés engedélyezve van
 			// Gázkazán üzemmód szelepállása
 			if(gas_boiler == 1){
-				if(heater_tank_temp >= heater_incoming_temp){ // Ha a tartályban melegebb van, mint a visszatérőben
-					bypass_valve = 90; // 10%-ban nyitva a tartály felé
-				}else{
-					bypass_valve = 100; // A tartály teljesen lezárva
-				}
+				if(heater_tank_temp >= heater_incoming_temp) bypass_valve = 100; // A tartály teljesen lezárva
 			}
-			
 			// Szelepmozgatás sebességének adaptálása a hőmérséklet különbség alapján
 			if(abs(heater_outgoing_temp - target_outgoing_temp) >= 5){
 				valveDelay = 5000; // 5 másodperc
