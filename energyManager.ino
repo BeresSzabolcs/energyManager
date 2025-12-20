@@ -448,7 +448,7 @@ float getRawTemperature(int pin) {
     return Tc;
 }
 
-#define MAX_TEMP_DEVIATION 2.0f
+#define TRIM_COUNT 10
 
 float getSlidingAverageTemperature(SensorData& sensor) {
     if (!sensor.is_initialized) {
@@ -477,51 +477,61 @@ float getSlidingAverageTemperature(SensorData& sensor) {
     }
     return sensor.current_value;
 }
+
+
+// ---- paraméterek ----
+#define BASE_STEP   0.12f   // normál max változás / ciklus
+#define FAST_STEP   0.50f   // hirtelen eseménynél
+#define FAST_DELTA  2.0f    // mi számít hirtelennek
+#define ALPHA       0.05f   // simítás
+
 float getSlidingAverageTemperatureForCurrentTemp(SensorData& sensor) {
+
     if (!sensor.is_initialized) {
         sensor.sum = 0.0f;
         for (int i = 0; i < ARRAY_SIZE; i++) {
-            float temp_reading = getRawTemperature(sensor.pin);
-            sensor.readings_array[i] = temp_reading;
-            sensor.sum += temp_reading;
+            float t = getRawTemperature(sensor.pin);
+            sensor.readings_array[i] = t;
+            sensor.sum += t;
             delay(1);
         }
         sensor.is_initialized = true;
         sensor.current_value = sensor.sum / ARRAY_SIZE;
-    } else {
-        float new_raw_value = getRawTemperature(sensor.pin);
-		float validated_value; //új
-        
-		
-		// **ÚJ RÉSZ: Validáció a jelenlegi átlag alapján**
-        // Kiszámítjuk az eltérést (abszolút értékben): |új érték - átlag|
-        float deviation = fabsf(new_raw_value - sensor.current_value); //új
-		if (deviation > MAX_TEMP_DEVIATION) {
-            // **A mérés kiugró (outlier)! ELVETÉS.**
-            // Használjuk a tömb utolsó (régi) érvényes értékét (a legfrissebbet)
-            // az új érték helyett, hogy ne torzítsuk el az átlagot.
-            validated_value = sensor.readings_array[ARRAY_SIZE - 1]; 
-        
-            // Opcionális: Logolás, ha van rá lehetőség:
-            // Serial.println("Warning: Temperature outlier detected and rejected!");
-        } else {
-            // **A mérés érvényes.**
-            validated_value = new_raw_value;
-        }
-		
-		sensor.sum -= sensor.readings_array[0];
-        for (int i = 0; i < ARRAY_SIZE - 1; i++) {
-            sensor.readings_array[i] = sensor.readings_array[i + 1];
-			//Serial.print(sensor.readings_array[i]);
-			//Serial.print(",");
-        }
-		//Serial.println("");
-        sensor.readings_array[ARRAY_SIZE - 1] = validated_value;
-        sensor.sum += validated_value;
-        sensor.current_value = sensor.sum / ARRAY_SIZE;
+        return sensor.current_value;
     }
+
+    // ---- új nyers mérés ----
+    float raw = getRawTemperature(sensor.pin);
+
+    // ---- adaptív lépéskorlát ----
+    float step = BASE_STEP;
+    if (fabsf(raw - sensor.current_value) > FAST_DELTA)
+        step = FAST_STEP;
+
+    // ---- clipping (nem eldobás!) ----
+    float filtered = raw;
+    if (filtered > sensor.current_value + step)
+        filtered = sensor.current_value + step;
+    else if (filtered < sensor.current_value - step)
+        filtered = sensor.current_value - step;
+
+    // ---- csúszóátlag frissítés ----
+    sensor.sum -= sensor.readings_array[0];
+    for (int i = 0; i < ARRAY_SIZE - 1; i++) {
+        sensor.readings_array[i] = sensor.readings_array[i + 1];
+    }
+    sensor.readings_array[ARRAY_SIZE - 1] = filtered;
+    sensor.sum += filtered;
+
+    float slidingAvg = sensor.sum / ARRAY_SIZE;
+
+    // ---- EMA simítás ----
+    sensor.current_value += ALPHA * (slidingAvg - sensor.current_value);
+
     return sensor.current_value;
 }
+
+
 void saveToEeprom() {
 	EepromData myData; // Ideiglenes változó az EEPROM struktúrához
 	// A globális változók aktuális értékének frissítése a struktúrában
@@ -1867,12 +1877,7 @@ void checkBypassValveStatus() {
 float get_avg_outgoing_temp(float t_target, float t_outer) {
     float t_comp;
     // t_target * 2.1 az alap. Ha t_outer negatív, az emeli a t_comp értékét.
-    if (t_outer > 0.0) {
-        t_comp = t_target * 2.3;
-    } else {
-        // (outer_temp * 1.1) negatív szám. A kivonás itt összeadásként működik.
-        t_comp = (t_target * 2.3) - (t_outer * 1.1);
-    }
+    t_comp = (t_target * 2.2) - t_outer;
     return t_comp;
 }
 
