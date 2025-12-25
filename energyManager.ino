@@ -1876,8 +1876,8 @@ void checkBypassValveStatus() {
 // 1. Fűtési görbe alapja: a cél-előremenő hőmérséklet (külső hőmérséklettel korrigálva)
 float get_avg_outgoing_temp(float t_target, float t_outer) {
     float t_comp;
-    // t_target * 2.1 az alap. Ha t_outer negatív, az emeli a t_comp értékét.
-    t_comp = (t_target * 2.1) - t_outer;
+    // t_target * 2.1 az alap, a + 2 az eltolás a nulla origóról 2 fokra. Ha t_outer negatív, az emeli a t_comp értékét, ha pozitív, csökkenti.
+    t_comp = (t_target * 2.1) + 2 - t_outer;
     return t_comp;
 }
 
@@ -1934,8 +1934,8 @@ void heatManagement(){
     else { 
         float temp_diff = target_temp - current_temp;
 
-        // C1: Nagy Hiány (temp_diff >= 0.35°C) - Agresszív fűtés
-        if(temp_diff >= 0.35 && heater_pump == 1){
+        // C1: Nagy Hiány (temp_diff >= 0.3°C) - Agresszív fűtés
+        if(temp_diff >= 0.25 && heater_pump == 1){
 			if(heater_tank_temp > 65){
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
@@ -1957,8 +1957,8 @@ void heatManagement(){
 			integral_sum = 0.0;
         }
         
-        // C2: Közepes Hiány (0.25°C <= temp_diff < 2°C)
-        else if(temp_diff >= 0.25 && heater_pump == 1){
+        // C2: Közepes Hiány (0.22°C <= temp_diff < 2°C)
+        else if(temp_diff >= 0.22 && heater_pump == 1){
              // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
             new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
 			if(target_outgoing_temp != new_target_outgoing_temp){
