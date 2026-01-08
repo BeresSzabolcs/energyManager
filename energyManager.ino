@@ -1932,13 +1932,14 @@ void heatManagement(){
 
     // 2C) Aktív Fűtés (current_temp <= target_temp + 0.2)
     else { 
-        float temp_diff = target_temp - current_temp;
+        float temp_diff = target_temp - current_temp; // Negatív érték = túllövés. Pozitív érték = Alacsony hőmérséklet.
 
-        // C1: Nagy Hiány (temp_diff >= 0.3°C) - Agresszív fűtés
-        if(temp_diff >= 0.25 && heater_pump == 1){
+        // C1: Nagy Hiány (temp_diff >= 0.21°C) - Agresszív fűtés
+        if(temp_diff >= 0.2 && heater_pump == 1){
 			if(heater_tank_temp > 65){
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
+				new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
 				//new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
 				if(target_outgoing_temp != new_target_outgoing_temp){
 					if(debug == 1) Serial.print(F("Nagy hőmérséklet hiány. Agresszív fűtési meredekség. Cél kimenő hőmérséklet: "));
@@ -1958,7 +1959,7 @@ void heatManagement(){
         }
         
         // C2: Közepes Hiány (0.22°C <= temp_diff < 2°C)
-        else if(temp_diff >= 0.22 && heater_pump == 1){
+        else if(temp_diff >= 0.18 && heater_pump == 1){
              // Az eredeti kód szerint itt is a fűtési görbe (max_outgoing_temp-re korlátozva) a cél.
             new_target_outgoing_temp = min(avg_outgoing_temp, max_outgoing_temp);
 			if(target_outgoing_temp != new_target_outgoing_temp){
