@@ -1939,6 +1939,10 @@ void heatManagement(){
 			if(heater_tank_temp > 65){
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
+				if(bypass_valve < 50){
+					bypass_valve = 50;
+					new_target_outgoing_temp = max(avg_outgoing_temp, heater_outgoing_temp);
+				}
 				new_target_outgoing_temp = min(new_target_outgoing_temp, max_outgoing_temp);
 				//new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp); // A valós működési érték kiszámolása
 				if(target_outgoing_temp != new_target_outgoing_temp){
