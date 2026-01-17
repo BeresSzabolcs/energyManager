@@ -1877,7 +1877,7 @@ void checkBypassValveStatus() {
 float get_avg_outgoing_temp(float t_target, float t_outer) {
     float t_comp;
     // t_target * 2.1 az alap, a + 2 az eltolás a nulla origóról 2 fokra. Ha t_outer negatív, az emeli a t_comp értékét, ha pozitív, csökkenti.
-    t_comp = (t_target * 2.1) + 2 - t_outer;
+    t_comp = (t_target * 2.2) + 2 - t_outer;
     return t_comp;
 }
 
