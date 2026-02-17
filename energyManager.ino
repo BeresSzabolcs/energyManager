@@ -1107,14 +1107,20 @@ float getP(int pressureSensorPin, float originalVal){
 
 // Nyomás szenzor olvasása és konverziója 4.5V-os szenzorhoz (BLOKKOLÓ)
 float getP4d5(int pressureSensorPin, float originalVal){
+	
 	int ip = analogRead(pressureSensorPin);
 	// Konverzió 0.5V - 3.5V = 1 - 10 bar tartományra, adaptív nullponttal
 	float convPress = map(ip, pressureZeroAdapt, 716, 0, 1000);
 	float p = -1;
 	if(ip > 75 && ip < 800){ // Érvényes nyers érték tartomány ellenőrzése
 		p = convPress / 100.0;
-		if(p < 0){ // Ha az érték negatív, adaptálja a nullpontot
-			pressureZeroAdapt = ip;
+		if(collector_pump == 0){
+			unsigned long currentTime = millis();
+			unsigned long timeSinceLastShutdown = currentTime - lastPumpShutdownTime;
+			if(timeSinceLastShutdown > DELAY_2_HOURS && ip < 110){
+				// Ha az érték negatív, adaptálja a nullpontot
+				pressureZeroAdapt = ip;
+			}
 		}
 	}
 	return p;
