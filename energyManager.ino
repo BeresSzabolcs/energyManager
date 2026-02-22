@@ -74,6 +74,8 @@ struct SensorData {
   float readings_array[ARRAY_SIZE];
   float sum;
   bool is_initialized;
+  float previous_value;
+  float trend;
 };
 
 // --- ÚJ SensorData struktúrák a csúszóátlaghoz ---
@@ -364,8 +366,11 @@ unsigned long anti_adhesion_start_time = 0;
 int anti_adhesion_process = 0;
 const unsigned long PUMP_ANTI_ADHESION_INTERVAL = 24UL * 60 * 60 * 1000; // 1 nap, milliszekundumban. (Az 'UL' biztosítja, hogy unsigned long legyen)
 
-//Változók a fűtési szivattyú késleltetett indításához ( Megvárni, amíg a gázkazán teljesen leáll )
+// Változók a fűtési szivattyú késleltetett indításához ( Megvárni, amíg a gázkazán teljesen leáll )
 unsigned long gas_boiler_off_time;
+
+// Változó a fűtéstartály tendencia figyeléséhez
+float last_heater_tank_temp = 0;
 
 // Globális változók a PID-hez, a heatManagement hőmérsékletszabályozásához
 float Kp = 12.0; // Proporcionális tényező (maradhat 1.0)
@@ -461,6 +466,8 @@ float getSlidingAverageTemperature(SensorData& sensor) {
         }
         sensor.is_initialized = true;
         sensor.current_value = sensor.sum / ARRAY_SIZE;
+		sensor.previous_value = sensor.current_value;
+        sensor.trend = 0;
     } else {
         float new_raw_value = getRawTemperature(sensor.pin);
         sensor.sum -= sensor.readings_array[0];
@@ -474,6 +481,21 @@ float getSlidingAverageTemperature(SensorData& sensor) {
         sensor.readings_array[ARRAY_SIZE - 1] = new_raw_value;
         sensor.sum += new_raw_value;
         sensor.current_value = sensor.sum / ARRAY_SIZE;
+		
+		// ---- trend ----
+		
+		float new_avg = sensor.current_value;
+        
+        const float TH = 0.1f;   // küszöb (állítsd)
+        float diff = new_avg - sensor.previous_value;
+
+        if (diff > TH) sensor.trend = 1;
+        else if (diff < -TH) sensor.trend = -1;
+        else sensor.trend = 0;
+
+        sensor.previous_value = new_avg;
+        sensor.current_value = new_avg;
+		
     }
     return sensor.current_value;
 }
@@ -1883,7 +1905,7 @@ void checkBypassValveStatus() {
 float get_avg_outgoing_temp(float t_target, float t_outer) {
     float t_comp;
     // t_target * 2.1 az alap, a + 2 az eltolás a nulla origóról 2 fokra. Ha t_outer negatív, az emeli a t_comp értékét, ha pozitív, csökkenti.
-    t_comp = (t_target * 2.2) + 2 - t_outer;
+    t_comp = (t_target * 2.05) + 2 - t_outer;
     return t_comp;
 }
 
@@ -1942,10 +1964,10 @@ void heatManagement(){
 
         // C1: Nagy Hiány (temp_diff >= 0.21°C) - Agresszív fűtés
         if(temp_diff >= 0.2 && heater_pump == 1){
-			if(heater_tank_temp > 65){
+			if(heater_tank_temp > 65 && heater_tank_temp_sensor.trend >= 0){ // Ha a tartály > 65 és a tartály hőmérséklete stagnál, vagy emelkedik. 
 				new_target_outgoing_temp = min(heater_tank_temp - 1.0, max_outgoing_temp); // A lehető legmagasabb érték kiszámolása, összevetve a tartály és a max értéket.
 				new_target_outgoing_temp = max(new_target_outgoing_temp, avg_outgoing_temp);
-				if(bypass_valve <= 50){ // Tartály túlhűlés megakadályozása
+				if(bypass_valve <= 50){ // Tartály túlhűlés megakadályozása az agresszív hőkivétel közben
 					bypass_valve = 50;
 					new_target_outgoing_temp = max(avg_outgoing_temp, heater_outgoing_temp);
 				}
