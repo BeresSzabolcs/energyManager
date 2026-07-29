@@ -739,6 +739,7 @@ void loop(){
 		gas_boiler = 1;
 		heater_pump = 0;
 		collector_pump = 0;
+		pumpState = PUMP_OFF;
 		water_pump = 0;
 		system_error = 7;
 		bypass_valve = 0;
@@ -1385,6 +1386,9 @@ void collectorManagement() {
 		collectorManagementSlow();
 		} */
 		
+	}else{
+		pumpState = PUMP_OFF;
+		collector_pump = 0;
 	}
 }
 
@@ -1393,14 +1397,18 @@ void collectorManagement() {
 bool canStartPump(unsigned long currentTime) {
   // Feltételek az indításhoz, eredeti logikát követve
   if (collector_pump == 0) {
-	collector_valve = target_collector_valve_position = (hot_water_tank_temp < 70) ? 100 : 0;
+	
     float warmer_tank_temp = (hot_water_tank_temp > heater_tank_temp) ? hot_water_tank_temp : heater_tank_temp;
     bool tempIsHighEnough = (collector_head_temp >= warmer_tank_temp + 50) || (collector_head_temp >= collector_starting_temp);
+	bool headOverheating = collector_head_temp > 150;
+	bool buffersOverheated = (heater_tank_temp >= 80 && hot_water_tank_temp >= 80);
     bool tankLevelOk = collector_tank_level != 0;
     bool pipePressureOk = collector_pressure_water < 0.09;
-    if (tempIsHighEnough && tankLevelOk && pipePressureOk) {
+    if (tempIsHighEnough && tankLevelOk && pipePressureOk && !headOverheating && !buffersOverheated) {
       // Ellenőrizzük, hogy nem vagyunk-e még várakozó állapotban (pl. újraindítási késleltetés)
       if (pumpState == PUMP_WAIT_RESTART) return false;
+	  
+	  collector_valve = target_collector_valve_position = (hot_water_tank_temp < 70) ? 100 : 0;
 	  
       return true;
     }
@@ -1502,9 +1510,9 @@ void monitorRunningPump(unsigned long currentTime) {
 	}
 
 	// Nyomásprobléma (alacsony nyomás)
-	if ((currentTime - pumpStartTime > DELAY_2_MINUTES) && (collector_pressure_water < 0.22)) {
+	if ((currentTime - pumpStartTime > DELAY_2_MINUTES) && collector_pressure_water < 0.2 && collector_head_temp > 100) {
 		if (debug){
-			Serial.print(F("Collector message: Low water pressure detected: "));
+			Serial.print(F("Collector message: Collector head is hot and low water pressure detected: "));
 			Serial.print(collector_pressure_water);
 			Serial.println(F(" bar. Stopping pump."));
 		}
@@ -1533,38 +1541,61 @@ void monitorRunningPump(unsigned long currentTime) {
 		int cooler_tank = (hot_water_tank_temp < heater_tank_temp) ? 100 : 0;
 
 		// Szelep vezérlés
-		if (heater_tank_temp > 85 && hot_water_tank_temp > 85) {
+		if (heater_tank_temp > 80 && hot_water_tank_temp > 80) {
 			// Mindkettő túl meleg: szelep fix 35%
 			if (collector_valve != 35) {
 				collector_valve = 35;
 				if (debug) Serial.println(F("Both tanks hot, valve set to 35%"));
 				lastValveChangeTime = currentTime;
 			}
+			stopPump(currentTime);
 		} else if (hot_water_tank_temp >= 80 && heater_tank_temp < 80) {
 			// HMV túl meleg, szelep csökkent
-			if (collector_valve > 0 && (currentTime - lastValveChangeTime >= valveChangeInterval)) {
+			if (collector_valve > 0 && (currentTime - lastValveChangeTime >= valveChangeInterval) && (abs(collector_incoming_temp - collector_outgoing_temp) < 6)) {
 				collector_valve -= 5;
 				if (collector_valve < 0) collector_valve = 0;
 				lastValveChangeTime = currentTime;
-				if (debug) Serial.println(F("HMV too hot, decreasing valve"));
+				if (debug) Serial.print(F("HMV too hot, decreasing valve to "));
+				if (debug) Serial.print(collector_valve);
+				if (debug) Serial.println(F("%"));
+			}
+		} else if (collector_head_temp > 99 && collector_outgoing_temp > 90) {
+			// Fej túl meleg, a hidegebb tartályra váltunk
+			if (cooler_tank == 0 && collector_valve > 0 && (currentTime - lastValveChangeTime >= valveChangeInterval) && (abs(collector_incoming_temp - collector_outgoing_temp) < 6)) {
+				collector_valve -= 5;
+				if (collector_valve < 0) collector_valve = 0;
+				lastValveChangeTime = currentTime;
+				if (debug) Serial.print(F("Collector head overheated, decreasing valve to "));
+				if (debug) Serial.print(collector_valve);
+				if (debug) Serial.println(F("%"));
+			}
+			if (cooler_tank == 100 && collector_valve < 100 && (currentTime - lastValveChangeTime >= valveChangeInterval) && (abs(collector_incoming_temp - collector_outgoing_temp) < 6)) {
+				collector_valve += 5;
+				if (collector_valve > 100) collector_valve = 100;
+				lastValveChangeTime = currentTime;
+				if (debug) Serial.print(F("Collector head overheated, increasing valve to "));
+				if (debug) Serial.print(collector_valve);
+				if (debug) Serial.println(F("%"));
 			}
 		} else if (heater_tank_temp >= 80 && hot_water_tank_temp < 80) {
 			// Fűtési tartály túl meleg, szelep növel
-			if (collector_valve < 100 && (currentTime - lastValveChangeTime >= valveChangeInterval)) {
+			if (collector_valve < 100 && (currentTime - lastValveChangeTime >= valveChangeInterval) && (abs(collector_incoming_temp - collector_outgoing_temp) < 6)) {
 				collector_valve += 5;
 				if (collector_valve > 100) collector_valve = 100;
 				lastValveChangeTime = currentTime;
 				if (debug) Serial.println(F("Heater tank too hot, increasing valve"));
 			}
-		} else if (hot_water_tank_temp < 80 && (collector_incoming_temp - collector_outgoing_temp > 4) && (currentTime - pumpStartTime > DELAY_5_MINUTES) && currentTime - lastValveChangeTime >= valveChangeInterval) {
+		} else if (hot_water_tank_temp < 78 && (abs(collector_incoming_temp - collector_outgoing_temp) > 4) && (abs(collector_incoming_temp - collector_outgoing_temp) < 7) && (currentTime - pumpStartTime > DELAY_5_MINUTES) && currentTime - lastValveChangeTime >= valveChangeInterval) {
 			// Erős napsütés, elsődleges a HMV, ha túl forró, akkor fűtési tartály
 			if (collector_valve < 100) {
 				collector_valve += 5;
 				if (collector_valve > 100) collector_valve = 100;
 				lastValveChangeTime = currentTime;
-				if (debug) Serial.println(F("Strong sunshine, redirecting flow to hot water tank"));
+				if (debug) Serial.print(F("Strong sunshine, redirecting flow to hot water tank: "));
+				if (debug) Serial.print(collector_valve);
+				if (debug) Serial.println(F("%"));
 			}
-		}else if (coldHead && (currentTime - pumpStartTime > DELAY_15_MINUTES)) {
+		}else if (coldHead && (currentTime - pumpStartTime > DELAY_15_MINUTES) && (abs(collector_incoming_temp - collector_outgoing_temp) < 6)) {
 			// Leállítási feltételek késleltetéssel - melegebb tartályról hidegebbre váltás logika
 			//bool tempDifferenceForChange = (collector_outgoing_temp + collector_stop_treshold <= collector_incoming_temp);
 			
@@ -1574,7 +1605,9 @@ void monitorRunningPump(unsigned long currentTime) {
 				if (collector_valve < 0) collector_valve = 0;
 				if (collector_valve > 100) collector_valve = 100;
 				lastValveChangeTime = currentTime;
-				if (debug) Serial.println(F("Redirecting flow to cooler tank"));
+				if (debug) Serial.print(F("Redirecting flow to cooler tank: "));
+				if (debug) Serial.print(collector_valve);
+				if (debug) Serial.println(F("%"));
 			}
 		}
 
@@ -1804,7 +1837,11 @@ void putVar(String json){
 			}
 			else if(name == "collector_is"){
 				collector_is = val.toInt();
-				if(collector_is == 0) collector_starting_faults = 0;
+				if(collector_is == 0){
+					collector_starting_faults = 0;
+					pumpState = PUMP_OFF;
+					collector_pump = 0;
+				}
 				shouldSave = true;
 			}
 			else if(name == "water_circulation_is"){
