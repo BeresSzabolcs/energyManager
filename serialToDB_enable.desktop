@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=SerialToDB Enable
+Comment=Enable serialToDB service
+Exec=mate-terminal -- bash -c "sudo systemctl enable --now serialtodb.service"
+Icon=/home/energymanager/Arduino/energyManager/icons/plug-play.png
+Terminal=false
+Type=Application
+Categories=Utility;
+

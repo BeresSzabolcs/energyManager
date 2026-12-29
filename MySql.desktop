@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Terminal=false
+Name[hu_HU]=MySql
+Exec=firefox http://localhost/phpmyadmin/
+Icon=phpmyadmin
+Icon[hu_HU]=phpmyadmin
+Name=MySql

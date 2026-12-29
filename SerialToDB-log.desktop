@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Serial → DB napló
+Comment=Nézd élőben a SerialToDB szolgáltatás kimenetét
+Exec=mate-terminal -- bash -c "sudo journalctl -u serialtodb.service -f"
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=Utility;
